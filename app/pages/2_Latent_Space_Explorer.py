@@ -34,7 +34,13 @@ if selected_run is None:
 
 run_id = selected_run["run_id"]
 badge = selected_run.get("integrity_badge", "")
-invalidate_run_state(run_id, "latent_active_run_id", ["latent_selected_method"])
+# UX-M1: Run-scoped widget key guarantees rendered chart and sidebar selectbox stay 100% synced
+method_key = f"latent_selected_method_{run_id}"
+if st.session_state.get("latent_active_run_id") != run_id:
+    for old_k in [k for k in list(st.session_state.keys()) if k.startswith("latent_selected_method_") and k != method_key]:
+        st.session_state.pop(old_k, None)
+    st.session_state.pop("latent_selected_method", None)
+    st.session_state["latent_active_run_id"] = run_id
 
 # Fast path: reuse verified precomputed cache for corrected_v2_seed42 (zero unnecessary model load)
 cache = get_latent_cache() if run_id == "corrected_v2_seed42" else {}
@@ -120,7 +126,7 @@ if badge == "LEGACY_CONFOUNDED" and use_precomputed:
     render_callout("Archived confounded run — validation leakage affected the original pipeline.", tone="warning", title="Archived Run Warning")
 
 st.sidebar.markdown("---")
-method = st.sidebar.selectbox("Projection Method", ["PCA", "t-SNE", "UMAP"], index=0, key="latent_selected_method")
+method = st.sidebar.selectbox("Projection Method", ["PCA", "t-SNE", "UMAP"], index=0, key=method_key)
 selected_digits = st.sidebar.multiselect("Highlight / filter digits", list(range(10)), default=list(range(10)))
 
 mask = np.isin(labels, selected_digits)
@@ -177,4 +183,9 @@ if kl_diag.get("kl_per_dim"):
     if collapsed:
         render_callout(f"Potentially collapsed latent dimensions detected: {collapsed}", tone="warning")
     else:
-        render_callout(f"All {latent_dim} latent dimensions remain active (variance > 0.01 across validation encodings).", tone="success", title="Healthy Representation")
+        render_callout(
+            f"All {latent_dim} latent dimensions pass the active-unit variance criterion (posterior mean variance > 0.01 across validation encodings). "
+            "Note: mean KL divergence (nats, plotted above) is a separate metric and can be near 0.01–0.02 nats even for active units.",
+            tone="success",
+            title="Healthy Representation",
+        )

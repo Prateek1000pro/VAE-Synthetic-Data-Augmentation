@@ -227,8 +227,8 @@ def test_cli_read_only_commands_succeed_with_invalid_yaml(tmp_path: Path):
 # ==============================================================================
 def test_page2_and_page7_widget_keys_and_invalidation():
     p2_src = (APP_DIR / "pages" / "2_Latent_Space_Explorer.py").read_text(encoding="utf-8")
-    assert 'key="latent_selected_method"' in p2_src
-    assert 'invalidate_run_state(run_id, "latent_active_run_id", ["latent_selected_method"])' in p2_src
+    assert 'method_key = f"latent_selected_method_{run_id}"' in p2_src
+    assert "key=method_key" in p2_src
 
     p7_src = (APP_DIR / "pages" / "7_Experiment_Comparison.py").read_text(encoding="utf-8")
     assert 'invalidate_run_state(run["run_id"], "cmp_active_run_id", ["cmp_seed_selector"])' in p7_src

@@ -74,11 +74,21 @@ html, body, [class*="css"] {
   max-width: 1360px;
 }
 
-/* Sidebar: deep royal purple shell */
+/* Sidebar: deep royal purple shell with sensible responsive width */
 section[data-testid="stSidebar"] {
   background: linear-gradient(180deg, #1A0E3A 0%, #130929 55%, #0F0722 100%);
   border-right: 1px solid rgba(167, 139, 250, 0.16);
   box-shadow: 4px 0 28px rgba(0, 0, 0, 0.35);
+}
+section[data-testid="stSidebar"][aria-expanded="true"] {
+  min-width: 260px !important;
+  max-width: 295px !important;
+}
+@media (max-width: 1120px) {
+  section[data-testid="stSidebar"][aria-expanded="true"] {
+    min-width: 228px !important;
+    max-width: 252px !important;
+  }
 }
 section[data-testid="stSidebar"] .block-container {
   padding-top: 0.9rem;
@@ -295,20 +305,78 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   margin-top: 0.16rem;
 }
 
-/* Premium KPI Cards with mini gradient bars */
+/* Premium KPI Cards: equal height, vertically separated label / value / badge */
 .vl-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 0.9rem;
   margin-bottom: 1.1rem;
+  align-items: stretch;
+}
+.vl-kpi-grid--n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.vl-kpi-grid--n4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* Balanced 3 + 2 grid for 5 KPI cards (no orphan card on desktop or laptop) */
+.vl-kpi-grid--n5 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.vl-kpi-grid--n5 > .vl-kpi:nth-child(-n+3) {
+  grid-column: span 2;
+}
+.vl-kpi-grid--n5 > .vl-kpi:nth-child(n+4) {
+  grid-column: span 3;
+}
+@media (max-width: 1279px) {
+  .vl-kpi-grid--n4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vl-kpi-grid--n3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vl-kpi-grid--n3 > .vl-kpi:nth-child(3) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 1024px) {
+  .vl-kpi-grid--n5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vl-kpi-grid--n5 > .vl-kpi:nth-child(-n+3),
+  .vl-kpi-grid--n5 > .vl-kpi:nth-child(n+4) {
+    grid-column: span 1;
+  }
+  .vl-kpi-grid--n5 > .vl-kpi:nth-child(5) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 680px) {
+  .vl-kpi-grid,
+  .vl-kpi-grid--n3,
+  .vl-kpi-grid--n4,
+  .vl-kpi-grid--n5 {
+    grid-template-columns: 1fr;
+  }
+  .vl-kpi-grid--n3 > .vl-kpi,
+  .vl-kpi-grid--n5 > .vl-kpi {
+    grid-column: span 1 !important;
+  }
 }
 .vl-kpi {
   position: relative;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
   background: linear-gradient(160deg, #1E1340 0%, #140B2B 100%);
   border: 1px solid rgba(167, 139, 250, 0.20);
   border-radius: 16px;
-  padding: 1.05rem 1.18rem;
+  padding: 1.0rem 1.12rem;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -317,42 +385,68 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   border-color: rgba(167, 139, 250, 0.48);
   box-shadow: 0 14px 32px rgba(91, 33, 182, 0.28);
 }
-.vl-kpi-top {
+.vl-kpi-body {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
+  flex-direction: column;
+  gap: 0.42rem;
+  min-width: 0;
 }
 .vl-kpi-label {
   font-size: 0.69rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
   color: #A59BC4;
+  line-height: 1.32;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.vl-sym {
+  text-transform: none !important;
+  letter-spacing: 0;
+  font-weight: 700;
 }
 .vl-kpi-value {
-  font-size: 1.72rem;
+  font-size: 1.66rem;
   font-weight: 800;
   color: #FFFFFF;
   letter-spacing: -0.025em;
-  line-height: 1.12;
+  line-height: 1.15;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.vl-kpi-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  margin-top: 0.08rem;
 }
 .vl-kpi-sub {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: #9388B5;
-  margin-top: 0.28rem;
+  margin-top: 0.36rem;
+  line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 .vl-kpi-delta {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.66rem;
+  font-size: 0.65rem;
   font-weight: 600;
-  padding: 0.14rem 0.5rem;
+  padding: 0.16rem 0.52rem;
   border-radius: 999px;
   background: rgba(139, 92, 246, 0.18);
   color: #DDD6FE;
   border: 1px solid rgba(167, 139, 250, 0.30);
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  line-height: 1.28;
+  display: inline-flex;
+  align-items: center;
 }
 .vl-kpi-delta.good { background: rgba(52, 211, 153, 0.16); color: #6EE7B7; border-color: rgba(52, 211, 153, 0.34); }
 .vl-kpi-delta.cyan { background: rgba(56, 189, 248, 0.15); color: #7DD3FC; border-color: rgba(56, 189, 248, 0.34); }
@@ -432,6 +526,8 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   background: rgba(139, 92, 246, 0.14);
   border: 1px solid rgba(167, 139, 250, 0.30);
   color: #DDD6FE;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Callout banners */
@@ -473,20 +569,32 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
 /* Action orb (subtle reference accent on Home) */
 .vl-orb-wrap {
   display: flex;
-  justify-content: center;
-  padding: 0.85rem 0 0.5rem 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 0 0.4rem 0;
+  pointer-events: none;
+  user-select: none;
 }
 .vl-orb {
-  width: 58px;
-  height: 58px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #8B5CF6 0%, #38BDF8 100%);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.35) 0%, rgba(56, 189, 248, 0.25) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.30);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.35rem;
-  color: #FFFFFF;
-  box-shadow: 0 0 34px rgba(139, 92, 246, 0.58), 0 0 18px rgba(56, 189, 248, 0.35);
+  font-size: 1.05rem;
+  color: #DDD6FE;
+  opacity: 0.85;
+}
+.vl-orb-caption {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8B7EB0;
 }
 
 /* Native Streamlit container & widget polish */
@@ -689,28 +797,47 @@ def _spark_html(bars: Sequence[float] | None, tone: str) -> str:
     return f'<div class="vl-spark">{"".join(spans)}</div>'
 
 
+def _escape_preserving_math_symbols(text: str) -> str:
+    """Escapes HTML while wrapping lowercase Greek symbols so uppercase CSS preserves case."""
+    escaped = html.escape(text)
+    for sym in ("σ", "β", "α", "τ", "μ", "λ"):
+        if sym in escaped:
+            escaped = escaped.replace(sym, f'<span class="vl-sym">{sym}</span>')
+    return escaped
+
+
 def render_kpi_row(items: Iterable[Mapping[str, object]]) -> None:
-    """Renders sleek violet-glass KPI cards with optional REAL-data mini sparkline bars."""
+    """Renders equal-height KPI cards with vertically separated label, value, and badge."""
+    item_list = list(items)
     cards = []
-    for item in items:
-        label = html.escape(str(item.get("label", "")))
+    for item in item_list:
+        label = _escape_preserving_math_symbols(str(item.get("label", "")))
         value = html.escape(str(item.get("value", "—")))
         delta = item.get("delta")
         sub = item.get("sub")
         tone = str(item.get("tone", "violet"))
         delta_cls = f"vl-kpi-delta {tone}" if tone in ("good", "cyan", "warn", "bad") else "vl-kpi-delta"
-        delta_html = f'<span class="{delta_cls}">{html.escape(str(delta))}</span>' if delta else ""
+        badge_row = (
+            f'<div class="vl-kpi-badge-row"><span class="{delta_cls}">{html.escape(str(delta))}</span></div>'
+            if delta
+            else ""
+        )
         sub_html = f'<div class="vl-kpi-sub">{html.escape(str(sub))}</div>' if sub else ""
         spark_html = _spark_html(item.get("spark"), tone)  # type: ignore[arg-type]
+        footer_html = f'<div class="vl-kpi-footer">{sub_html}{spark_html}</div>' if (sub_html or spark_html) else ""
         cards.append(
             f'<div class="vl-kpi">'
-            f'<div class="vl-kpi-top"><span class="vl-kpi-label">{label}</span>{delta_html}</div>'
+            f'<div class="vl-kpi-body">'
+            f'<div class="vl-kpi-label">{label}</div>'
             f'<div class="vl-kpi-value">{value}</div>'
-            f'{sub_html}'
-            f'{spark_html}'
+            f'{badge_row}'
+            f'</div>'
+            f'{footer_html}'
             f'</div>'
         )
-    st.markdown(f'<div class="vl-kpi-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
+    count = len(cards)
+    grid_cls = f"vl-kpi-grid vl-kpi-grid--n{count}" if count in (3, 4, 5) else "vl-kpi-grid"
+    st.markdown(f'<div class="{grid_cls}">{"".join(cards)}</div>', unsafe_allow_html=True)
 
 
 def render_callout(message: str, tone: str = "info", title: str | None = None) -> None:

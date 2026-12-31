@@ -36,6 +36,7 @@ cand_run = selected_run if get_run_candidates(selected_run) is not None else ren
     filter_fn=lambda r: get_run_candidates(r) is not None,
     key="classwise_cand_run",
     preferred_run_id="exp_a_filtered_seed42",
+    show_context_header=False,
 )
 
 tab1, tab2, tab3 = st.tabs(["Synthetic Pre-Filter Confusion", "Per-Class F1 (Variants)", "Worst-Class Diagnostics"])
@@ -105,7 +106,7 @@ with tab3:
         cand_id = cand_run["run_id"]
         if cand_id != selected_run["run_id"]:
             render_callout(
-                f"Filtering summary is loaded from candidate run `{cand_id}` (separate from selected comparison run `{selected_run['run_id']}`).",
+                f"Filtering summary is loaded from candidate run {cand_id} (separate from selected comparison run {selected_run['run_id']}).",
                 tone="info",
                 title="Candidate Source Run",
             )

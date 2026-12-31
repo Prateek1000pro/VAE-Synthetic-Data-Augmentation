@@ -136,7 +136,7 @@ if mode.startswith("Class-Conditioned"):
     render_kpi_row([
         {"label": "Generated Samples", "value": f"{len(imgs):,}", "delta": f"{len(digits)} classes × {per_class}"},
         {"label": "Source Latent Pool", "value": "Full (~5.4k/cls)" if use_full_pool else "Legacy (500/cls)", "delta": "Cached z_mean", "tone": "good" if use_full_pool else "warn"},
-        {"label": "Perturbation σ", "value": f"{noise_std:.2f}", "delta": "Gaussian noise"},
+        {"label": "Perturbation Stddev (σ)", "value": f"{noise_std:.2f}", "delta": "Gaussian noise"},
         {"label": "Random Seed", "value": str(seed), "delta": "Isolated NumPy RNG"},
     ])
 

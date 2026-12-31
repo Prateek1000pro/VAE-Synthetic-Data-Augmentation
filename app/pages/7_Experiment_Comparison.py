@@ -73,15 +73,42 @@ if run.get("summary_rows"):
         best_lbl = str(df_sum[lbl_col].iloc[best_idx])
         delta = best_val - base_val
         delta_label = "Max Delta vs Variant A" if "Variant" in df_sum.columns and base_lbl == "A" else "Max Delta vs First Row"
+        has_holm = bool(
+            run.get("mcnemar_rows")
+            or run.get("multiseed_paired_tests")
+            or any(v.get("mcnemar_rows") for v in (run.get("per_seed_results") or {}).values() if isinstance(v, dict))
+        )
+        if run.get("integrity_badge") == "LEGACY_CONFOUNDED":
+            delta_pill = "Confounded legacy run"
+            delta_tone = "bad"
+        elif has_holm:
+            delta_pill = f"Check Holm p (α = {alpha_label})"
+            delta_tone = "good" if delta > 0 else "warn"
+        else:
+            delta_pill = "No Holm table recorded"
+            delta_tone = "warn"
         render_kpi_row([
             {"label": "Baseline Reference", "value": f"{base_val:.2f}%", "delta": base_lbl},
             {"label": "Top Variant", "value": f"{best_val:.2f}%", "delta": best_lbl, "tone": "good"},
-            {"label": delta_label, "value": f"{delta:+.2f} pp", "delta": f"Check Holm p (α = {alpha_label})", "tone": "good" if delta > 0 else "warn"},
+            {"label": delta_label, "value": f"{delta:+.2f} pp", "delta": delta_pill, "tone": delta_tone},
             {"label": "Compared Models", "value": str(len(df_sum)), "delta": run.get("split", "MNIST 10k test")},
         ])
 
-    render_section_header("Summary Metrics Table", "Exact recorded evaluation metrics from registered experiment summaries")
-    st.dataframe(df_sum, width="stretch", hide_index=True)
+    render_section_header(
+        "Summary Metrics Table",
+        "Recorded evaluation metrics (percentage columns displayed to 2 decimals; raw values preserved)",
+    )
+    # Display-only precision formatting (does not round or alter underlying DataFrame values)
+    pct_fmt = {
+        col: "{:.2f}"
+        for col in df_sum.columns
+        if "(%)" in str(col) and pd.api.types.is_numeric_dtype(df_sum[col])
+    }
+    st.dataframe(
+        df_sum.style.format(pct_fmt) if pct_fmt else df_sum,
+        width="stretch",
+        hide_index=True,
+    )
 
     if acc_col and lbl_col:
         err_col = "Std Test Accuracy (%)" if "Std Test Accuracy (%)" in df_sum.columns else None

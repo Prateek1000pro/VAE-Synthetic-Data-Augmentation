@@ -94,10 +94,11 @@ with col_chart:
                 primary_name="Reconstruction BCE",
                 secondary_y=vae_hist.get("kl_loss"),
                 secondary_name="KL Divergence (nats)",
-                title="VAE Optimization Dynamics (Corrected 54k Run)",
-                x_title="Epoch",
+                title="VAE Optimization Dynamics",
+                x_title="Epoch (Corrected 54k Run)",
                 y_title="Loss (nats / spatial sum)",
             )
+            chart.update_layout(title=dict(font=dict(size=14), automargin=True), margin=dict(l=60, r=20, t=48, b=46))
             st.plotly_chart(chart, width="stretch")
         else:
             st.info("VAE training history unavailable for corrected run.")
@@ -128,7 +129,7 @@ with col_feed:
                 "tag": tag,
             })
         render_activity_feed(feed_items[:5])
-        st.markdown('<div class="vl-orb-wrap"><div class="vl-orb">✦</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="vl-orb-wrap" aria-hidden="true"><div class="vl-orb">✦</div><div class="vl-orb-caption">Local Read-Only Monitor</div></div>', unsafe_allow_html=True)
 
 # Sleek instant-launch bar
 with st.container(border=True):
@@ -201,4 +202,15 @@ for r in runs:
             st.markdown("</div>", unsafe_allow_html=True)
         st.caption(r.get("integrity_note", ""))
         if r.get("summary_rows"):
-            st.dataframe(pd.DataFrame(r["summary_rows"]), width="stretch", hide_index=True)
+            df_display = pd.DataFrame(r["summary_rows"]).copy()
+            # Display-only precision formatting (does not alter stored registry metrics)
+            pct_fmt = {
+                col: "{:.2f}"
+                for col in df_display.columns
+                if "(%)" in col and pd.api.types.is_numeric_dtype(df_display[col])
+            }
+            st.dataframe(
+                df_display.style.format(pct_fmt) if pct_fmt else df_display,
+                width="stretch",
+                hide_index=True,
+            )

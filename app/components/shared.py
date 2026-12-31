@@ -308,6 +308,7 @@ def render_run_selector(
     filter_fn=None,
     key: str = "shared_run_selector",
     preferred_run_id: str | None = None,
+    show_context_header: bool = True,
 ) -> Dict[str, Any] | None:
     """Reusable registry-backed sidebar selector distinguishing archived vs. new runs."""
     registry = get_registry()
@@ -324,7 +325,8 @@ def render_run_selector(
             if label_map[lbl].get("run_id") == preferred_run_id:
                 default_idx = i
                 break
-    st.sidebar.markdown('<div class="vl-sb-label">Workspace Context</div>', unsafe_allow_html=True)
+    if show_context_header:
+        st.sidebar.markdown('<div class="vl-sb-label">Workspace Context</div>', unsafe_allow_html=True)
     chosen = st.sidebar.selectbox(label, labels, index=default_idx, key=key)
     selected_run = label_map[chosen]
     if selected_run.get("read_only", False):

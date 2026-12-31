@@ -257,41 +257,98 @@ def make_confidence_histogram(metadata_df: pd.DataFrame, threshold: float) -> go
     return apply_vaelab_theme(fig, height=400)
 
 
+def _interpolate_hex_colors(
+    values: List[float],
+    low_rgb=(59, 7, 100),
+    mid_rgb=(139, 92, 246),
+    high_rgb=(56, 189, 248),
+    mid_pos: float = 0.5,
+) -> List[str]:
+    """Maps numeric values cleanly to valid #RRGGBB hex strings (avoids Plotly numeric color warnings)."""
+    if not values:
+        return []
+    arr = np.asarray(values, dtype=np.float64)
+    if not np.any(np.isfinite(arr)):
+        return [f"#{mid_rgb[0]:02x}{mid_rgb[1]:02x}{mid_rgb[2]:02x}"] * len(arr)
+    lo = float(np.nanmin(arr))
+    hi = float(np.nanmax(arr))
+    span = hi - lo
+    split = float(np.clip(mid_pos, 1e-6, 1.0 - 1e-6))
+    hex_out: List[str] = []
+    for v in arr:
+        t = split if (not np.isfinite(v) or span <= 0.0) else float(np.clip((v - lo) / span, 0.0, 1.0))
+        if t <= split:
+            u = t / split
+            r, g, b = (int(round(low_rgb[i] + u * (mid_rgb[i] - low_rgb[i]))) for i in range(3))
+        else:
+            u = (t - split) / (1.0 - split)
+            r, g, b = (int(round(mid_rgb[i] + u * (high_rgb[i] - mid_rgb[i]))) for i in range(3))
+        hex_out.append(f"#{r:02x}{g:02x}{b:02x}")
+    return hex_out
+
+
 def make_per_class_retention_chart(per_class_stats: Dict[str, Any]) -> go.Figure:
     rows = sorted(per_class_stats.values(), key=lambda x: x["digit"])
-    df = pd.DataFrame(rows)
-    df["digit_str"] = df["digit"].astype(str)
-    fig = px.bar(
-        df,
-        x="digit_str",
-        y="retention_rate_pct",
-        color="retention_rate_pct",
-        color_continuous_scale=[[0.0, "#FB7185"], [0.45, "#8B5CF6"], [1.0, "#34D399"]],
-        text=df["retention_rate_pct"].map(lambda v: f"{v:.1f}%"),
-        labels={"digit_str": "Digit Class", "retention_rate_pct": "Retention Rate (%)"},
-        title="Per-Class Synthetic Retention Rate",
+    digits = [str(r["digit"]) for r in rows]
+    rates = [float(r["retention_rate_pct"]) for r in rows]
+    # Preserve the rose -> violet (0.45) -> emerald gradient as explicit #RRGGBB strings
+    bar_colors = _interpolate_hex_colors(
+        rates,
+        low_rgb=(251, 113, 133),   # #FB7185
+        mid_rgb=(139, 92, 246),    # #8B5CF6
+        high_rgb=(52, 211, 153),   # #34D399
+        mid_pos=0.45,
     )
-    fig.update_traces(textposition="outside", textfont=dict(color="#F5F3FF"))
-    fig.update_layout(yaxis_range=[0, 112], coloraxis_showscale=False)
-    return apply_vaelab_theme(fig, height=400)
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=digits,
+                y=rates,
+                marker=dict(
+                    color=bar_colors,
+                    line=dict(color="rgba(255,255,255,0.12)", width=0.8),
+                ),
+                text=[f"{v:.1f}%" for v in rates],
+                textposition="outside",
+                textfont=dict(color="#F5F3FF"),
+                hovertemplate="Digit Class=%{x}<br>Retention Rate (%)=%{y:.2f}%<extra></extra>",
+            )
+        ]
+    )
+    fig.update_layout(
+        title="Per-Class Synthetic Retention Rate",
+        xaxis_title="Digit Class",
+        yaxis_title="Retention Rate (%)",
+    )
+    fig = apply_vaelab_theme(fig, height=400)
+    fig.update_layout(
+        xaxis=dict(type="category"),
+        yaxis=dict(
+            title=dict(text="Retention Rate (%)", standoff=10),
+            range=[0, 112],
+            automargin=True,
+        ),
+        margin=dict(l=74, r=24, t=56, b=46),
+    )
+    return fig
 
 
 def make_kl_per_dim_chart(kl_per_dim: List[float]) -> go.Figure:
     dims = [f"z{i}" for i in range(len(kl_per_dim))]
+    bar_colors = _interpolate_hex_colors(kl_per_dim)
     fig = go.Figure(
         data=[
             go.Bar(
                 x=dims,
                 y=kl_per_dim,
                 marker=dict(
-                    color=kl_per_dim,
-                    colorscale=[[0.0, "#3B0764"], [0.45, "#8B5CF6"], [1.0, "#38BDF8"]],
-                    showscale=False,
+                    color=bar_colors,
                     line=dict(color="rgba(255,255,255,0.12)", width=0.8),
                 ),
                 text=[f"{v:.2f}" for v in kl_per_dim],
                 textposition="outside",
                 textfont=dict(color="#DDD6FE", size=10),
+                hovertemplate="%{x}: %{y:.4f} nats<extra></extra>",
             )
         ]
     )
