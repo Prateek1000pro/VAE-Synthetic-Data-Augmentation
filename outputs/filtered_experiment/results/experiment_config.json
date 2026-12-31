@@ -1,0 +1,76 @@
+{
+    "experiment_name": "Experiment A: Confidence-Based Filtering of VAE Synthetic Images",
+    "smoke_test": false,
+    "status": "COMPLETED_RUN",
+    "random_seed": 42,
+    "filter_disclaimer": "Notice: The baseline CNN filter is only a proxy for label consistency and does not represent ground-truth verification. It may reject valid but unusual handwritten digits.",
+    "filter_configuration": {
+        "confidence_threshold": 0.8,
+        "filter_rule": "predicted_label == assigned_label AND softmax_prob >= threshold",
+        "proxy_classifier": "Baseline CNN (trained on 54k real images)",
+        "total_candidates": 5000,
+        "accepted_synthetic": 3985,
+        "rejected_synthetic": 1015,
+        "retention_rate_pct": 79.7
+    },
+    "split_configuration": {
+        "real_train_samples": 54000,
+        "real_val_samples": 6000,
+        "untouched_test_samples": 10000,
+        "stratified": true,
+        "validation_leakage_prevented": true
+    },
+    "cnn_configuration": {
+        "architecture": "Standard CNN (Conv32-Conv64-Dense128-Dropout0.3-Dense10)",
+        "epochs": 5,
+        "batch_size": 128,
+        "baseline_training_samples": 54000,
+        "augmented_training_samples": 57985,
+        "validation_data": "Explicit (6000 real images)",
+        "validation_split_used": false,
+        "augmented_dataset_shuffled": true,
+        "comparable_initialization": true
+    },
+    "metrics_summary": {
+        "baseline": {
+            "val_loss": 0.04249570146203041,
+            "val_accuracy": 0.9884999990463257,
+            "test_accuracy_pct": 98.92999999999999,
+            "macro_precision_pct": 98.91947741734836,
+            "macro_recall_pct": 98.93271388830061,
+            "macro_f1_pct": 98.92400592588999
+        },
+        "filtered_augmented": {
+            "val_loss": 0.04263991862535477,
+            "val_accuracy": 0.9878333210945129,
+            "test_accuracy_pct": 98.92999999999999,
+            "macro_precision_pct": 98.93642434117857,
+            "macro_recall_pct": 98.91621655778678,
+            "macro_f1_pct": 98.92352781437114
+        },
+        "comparison": {
+            "accuracy_difference_pp": 0.0,
+            "macro_f1_difference_pp": -0.0004781115188450258,
+            "mcnemar_statistic": 48.0,
+            "mcnemar_pvalue": 1.0,
+            "is_statistically_significant": false,
+            "significance_alpha": 0.05,
+            "contingency_table": [
+                [
+                    9845,
+                    48
+                ],
+                [
+                    48,
+                    59
+                ]
+            ],
+            "breakdown": {
+                "both_correct": 9845,
+                "baseline_only": 48,
+                "augmented_only": 48,
+                "both_wrong": 59
+            }
+        }
+    }
+}

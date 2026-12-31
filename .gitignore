@@ -1,0 +1,71 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Large model artifacts / checkpoints (optional to track or keep locally)
+*.h5
+*.keras
+outputs/results/*.keras
+
+# Retain outputs folder structure with .gitkeep
+!outputs/
+!outputs/**/.gitkeep
+
+# Large generated / binary experiment arrays & smoke test outputs (Phase 0)
+outputs/**/*.npy
+outputs/**/smoke_test/
+runs/
+*.npz
+!registry/analyses/*.npz
+
+# Testing, tooling & local caches (Phase 0)
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.log
+.streamlit/secrets.toml

@@ -1,0 +1,6 @@
+Variant,Description,Training Images,Synthetic Images,Traditional Aug,Steps/Epoch,Test Accuracy (%),Macro Precision (%),Macro Recall (%),Macro F1 (%)
+A,Variant A (Real Baseline),54000,0,No,422,99.06,99.05,99.06,99.05
+B,Variant B (Unfiltered VAE),59000,5000,No,461,99.03,99.03,99.01,99.02
+C,Variant C (Filtered VAE),57985,3985,No,454,98.84,98.83,98.84,98.83
+D,Variant D (Traditional Aug),54000,0,Yes (rot/trans/zoom),422,98.96,98.95,98.96,98.95
+E,Variant E (Combined Aug),57985,3985,Yes (rot/trans/zoom),454,99.07,99.06,99.06,99.06

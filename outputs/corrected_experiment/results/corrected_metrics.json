@@ -1,0 +1,46 @@
+{
+    "baseline_metrics": {
+        "accuracy": 0.9904,
+        "accuracy_pct": 99.03999999999999,
+        "macro_precision_pct": 99.02889464981195,
+        "macro_recall_pct": 99.03675653502155,
+        "macro_f1_pct": 99.03107382391013,
+        "classification_report": "              precision    recall  f1-score   support\n\n           0     0.9869    0.9980    0.9924       980\n           1     0.9938    0.9956    0.9947      1135\n           2     0.9894    0.9922    0.9908      1032\n           3     0.9901    0.9871    0.9886      1010\n           4     0.9969    0.9949    0.9959       982\n           5     0.9758    0.9933    0.9844       892\n           6     0.9979    0.9864    0.9921       958\n           7     0.9883    0.9854    0.9868      1028\n           8     0.9938    0.9846    0.9892       974\n           9     0.9900    0.9861    0.9881      1009\n\n    accuracy                         0.9904     10000\n   macro avg     0.9903    0.9904    0.9903     10000\nweighted avg     0.9904    0.9904    0.9904     10000\n"
+    },
+    "augmented_metrics": {
+        "accuracy": 0.9892,
+        "accuracy_pct": 98.92,
+        "macro_precision_pct": 98.91709042834164,
+        "macro_recall_pct": 98.900226036062,
+        "macro_f1_pct": 98.90623225060831,
+        "classification_report": "              precision    recall  f1-score   support\n\n           0     0.9869    0.9969    0.9919       980\n           1     0.9939    0.9982    0.9960      1135\n           2     0.9894    0.9922    0.9908      1032\n           3     0.9843    0.9950    0.9897      1010\n           4     0.9908    0.9919    0.9913       982\n           5     0.9855    0.9877    0.9866       892\n           6     0.9937    0.9843    0.9890       958\n           7     0.9865    0.9922    0.9893      1028\n           8     0.9958    0.9723    0.9839       974\n           9     0.9850    0.9792    0.9821      1009\n\n    accuracy                         0.9892     10000\n   macro avg     0.9892    0.9890    0.9891     10000\nweighted avg     0.9892    0.9892    0.9892     10000\n"
+    },
+    "mcnemar_result": {
+        "contingency_table": [
+            [
+                9852,
+                52
+            ],
+            [
+                40,
+                56
+            ]
+        ],
+        "breakdown": {
+            "both_correct": 9852,
+            "baseline_only": 52,
+            "augmented_only": 40,
+            "both_wrong": 56
+        },
+        "statistic": 40.0,
+        "pvalue": 0.2513221034748546,
+        "alpha": 0.05,
+        "is_significant": false,
+        "exact": true,
+        "engine": "statsmodels"
+    },
+    "deltas": {
+        "accuracy_difference_pp": -0.11999999999999034,
+        "macro_f1_difference_pp": -0.124841573301822
+    }
+}

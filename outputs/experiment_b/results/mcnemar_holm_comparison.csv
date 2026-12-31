@@ -1,0 +1,5 @@
+Comparison,Accuracy Delta (pp),Macro F1 Delta (pp),McNemar Statistic,Raw p-value,Holm Adjusted p-value,Significant (alpha=0.05)
+Variant B vs Variant A,-0.03,-0.03,41.0,0.82842,1.00000,No
+Variant C vs Variant A,-0.22,-0.22,40.0,0.03707,0.14827,No
+Variant D vs Variant A,-0.10,-0.10,48.0,0.38213,1.00000,No
+Variant E vs Variant A,+0.01,+0.01,45.0,1.00000,1.00000,No

@@ -1,0 +1,762 @@
+{
+  "created_at_utc": "2026-12-31T03:43:37.322802+00:00",
+  "purpose": "Immutable Phase 0 SHA-256 baseline freeze manifest prior to platform development.",
+  "files": {
+    "config.py": {
+      "sha256": "9be7f6035a18fc0466ba3b43dbaa3544b0e045985c2c487eed757e1b7a9b16d1",
+      "size_bytes": 4593
+    },
+    "main.py": {
+      "sha256": "1c2eb5ff0a1ff36183e2075f43520fa7bb31380e8f58f9fa8b54c6c7f5657d84",
+      "size_bytes": 13644
+    },
+    "README.md": {
+      "sha256": "dff4c294a3ad6eee6ae36e62592965de61f18a7aa97a7f379cde7ea0cd08fef6",
+      "size_bytes": 13546
+    },
+    "requirements.txt": {
+      "sha256": "1d678b81c0e8e8b7ed394bcbac4545c388e4c8afdecf1215e33ddfb8859defb6",
+      "size_bytes": 292
+    },
+    ".gitignore": {
+      "sha256": "269045cd71fc50a149ab16f1f77c3c3e04039112a44f875d73cd464bf012ee68",
+      "size_bytes": 682
+    },
+    "outputs/corrected_experiment/data/augmented_test_predictions.npy": {
+      "sha256": "24440f4897ab574f2ebd221457a704f420dabe88579a038f48575f34eb3a1517",
+      "size_bytes": 80128
+    },
+    "outputs/corrected_experiment/data/baseline_test_predictions.npy": {
+      "sha256": "a9589e6a89eeacab03f887a3b99030808c948fc2c08808d3c92809270d9143cf",
+      "size_bytes": 80128
+    },
+    "outputs/corrected_experiment/data/synthetic_images.npy": {
+      "sha256": "11a5ebe74ce3aa3c12d62f33a67dd7a7bcd68a9dacdddef1b88092f7e6eeb596",
+      "size_bytes": 15680128
+    },
+    "outputs/corrected_experiment/data/synthetic_labels.npy": {
+      "sha256": "8d6ffbd471f68554596db3fd97468e00ec7598123ae40ccdd050c57fa2036e11",
+      "size_bytes": 40128
+    },
+    "outputs/corrected_experiment/data/test_labels.npy": {
+      "sha256": "ff7e84b144c037e7215dfa787d6773550c5db83029d9a4e7bae6e90f605f081d",
+      "size_bytes": 10128
+    },
+    "outputs/corrected_experiment/experiment_config.json": {
+      "sha256": "111f09f2ed45caf90983dfe1f5a4c3a3d28e29086ab85d68cc1e4cd9e94982a2",
+      "size_bytes": 3550
+    },
+    "outputs/corrected_experiment/final_results_summary.csv": {
+      "sha256": "0570fda26bf428aa62c5757f85acbb5e8721ca2404e8fe717d8a763f6c7e0ba4",
+      "size_bytes": 290
+    },
+    "outputs/corrected_experiment/models/baseline_cnn.keras": {
+      "sha256": "49b55a96e192b07993d54f0ab41330e185565a741acbf862b860bbd6fd9be09a",
+      "size_bytes": 2739943
+    },
+    "outputs/corrected_experiment/models/vae_augmented_cnn.keras": {
+      "sha256": "5da8e4b7421ab25f2887977c8a6482d2c8dcbfa13ea431577c09950234565e10",
+      "size_bytes": 2739951
+    },
+    "outputs/corrected_experiment/models/vae_decoder.keras": {
+      "sha256": "89e632a71e9c0610915a69236c6e0056619d04f64c9f9e2a5dde73ce587e3451",
+      "size_bytes": 463368
+    },
+    "outputs/corrected_experiment/models/vae_encoder.keras": {
+      "sha256": "aba52463ba37c2ba3edf99a0de70c1c16a56cf93eed8f56a4283892669c3d0e0",
+      "size_bytes": 1731204
+    },
+    "outputs/corrected_experiment/plots/baseline_vs_augmented_accuracy.png": {
+      "sha256": "67ce913ccb9d9647841a944337666f737ea8793a07f84b8f55bd77e88b3e8688",
+      "size_bytes": 97799
+    },
+    "outputs/corrected_experiment/plots/cnn_training_curves.png": {
+      "sha256": "a447fdfde8c58e4760d08ce28aaf383bf6f509710d7d6787b792e2dcc601fb2a",
+      "size_bytes": 299256
+    },
+    "outputs/corrected_experiment/plots/confusion_matrix_augmented.png": {
+      "sha256": "14588c0ab3b90a740eaaea98674def77466ee8d185cf14b405efe81fcf891657",
+      "size_bytes": 155032
+    },
+    "outputs/corrected_experiment/plots/confusion_matrix_baseline.png": {
+      "sha256": "7e45b23e197572484f9872acf7496e0e06c5b40080f003477890a0a558d57a1e",
+      "size_bytes": 152496
+    },
+    "outputs/corrected_experiment/plots/labeled_synthetic_samples.png": {
+      "sha256": "71cbff6678fe50bd03562e20e1a9c1e56fcf3337a42c6ec04670ad5eb1784b9b",
+      "size_bytes": 83938
+    },
+    "outputs/corrected_experiment/plots/reconstructions.png": {
+      "sha256": "bcee290714e4ad5080947e0af86b8ae064fd3450198700377366e21d4d6cbe1b",
+      "size_bytes": 54687
+    },
+    "outputs/corrected_experiment/plots/vae_training_loss.png": {
+      "sha256": "6c431db0cd232123c6ec687ca6f715412d39298deb1aaf9ab93a2c217cdb465b",
+      "size_bytes": 102052
+    },
+    "outputs/corrected_experiment/results/corrected_metrics.json": {
+      "sha256": "bb586b863889fcc23029a5001601134de76364e1e33e92a15f5035343f0155fa",
+      "size_bytes": 2824
+    },
+    "outputs/corrected_experiment/results/experiment_config.json": {
+      "sha256": "111f09f2ed45caf90983dfe1f5a4c3a3d28e29086ab85d68cc1e4cd9e94982a2",
+      "size_bytes": 3550
+    },
+    "outputs/corrected_experiment/results/final_results_summary.csv": {
+      "sha256": "0570fda26bf428aa62c5757f85acbb5e8721ca2404e8fe717d8a763f6c7e0ba4",
+      "size_bytes": 290
+    },
+    "outputs/corrected_experiment/results/training_histories.json": {
+      "sha256": "a5f34ede1522207890f717999606ed6a2b024a87bed29d7ddb29c64258936c32",
+      "size_bytes": 2772
+    },
+    "outputs/corrected_experiment/smoke_test/data/augmented_test_predictions.npy": {
+      "sha256": "83995a4ffc44d90a58253128a1a9a84eece9d70847e08c39568b1b1c30d91b22",
+      "size_bytes": 1728
+    },
+    "outputs/corrected_experiment/smoke_test/data/baseline_test_predictions.npy": {
+      "sha256": "01400e52997a372958cac9cd5aa6606cf3060957d127c7dad31f665f828432ea",
+      "size_bytes": 1728
+    },
+    "outputs/corrected_experiment/smoke_test/data/synthetic_images.npy": {
+      "sha256": "00cbd244ab0a665cdd38ad47e3007c699f6a3999a72745ea9f7f683f9763f928",
+      "size_bytes": 156928
+    },
+    "outputs/corrected_experiment/smoke_test/data/synthetic_labels.npy": {
+      "sha256": "ac7f010d46a7ce805cec4166ccff4829e580329fa93f9281e1f7881f405fdcab",
+      "size_bytes": 528
+    },
+    "outputs/corrected_experiment/smoke_test/data/test_labels.npy": {
+      "sha256": "b096d5e2af346218479086a1c7f6b6b9eff32ccbd77d809487bef6cb11e24b0e",
+      "size_bytes": 328
+    },
+    "outputs/corrected_experiment/smoke_test/experiment_config.json": {
+      "sha256": "62815676ead8601019c78e7657dbfbeedfb6e0bd0ca1b30d277698d3bf266568",
+      "size_bytes": 3485
+    },
+    "outputs/corrected_experiment/smoke_test/final_results_summary.csv": {
+      "sha256": "c441c083167ad6e295d6bc39294eed4779c49410321b27e59882768b7383d676",
+      "size_bytes": 286
+    },
+    "outputs/corrected_experiment/smoke_test/models/baseline_cnn.keras": {
+      "sha256": "37760903f72f0a45f11fae53788659532e6fb7c2b8dcab9d08337c7c8f488595",
+      "size_bytes": 2739943
+    },
+    "outputs/corrected_experiment/smoke_test/models/vae_augmented_cnn.keras": {
+      "sha256": "86c75f176d5660ea4df89ded6fb8b6ab40dfc3ec0bc70eb9e08818bf5151508d",
+      "size_bytes": 2739951
+    },
+    "outputs/corrected_experiment/smoke_test/models/vae_decoder.keras": {
+      "sha256": "066145bd92ea4930684891f6420910cf84fd3d06a3c9b29f793c006302b344d2",
+      "size_bytes": 463368
+    },
+    "outputs/corrected_experiment/smoke_test/models/vae_encoder.keras": {
+      "sha256": "0ce2da031221f2cdb4aa9e1cb5e49b0f52d61d89185bb3a7d09921ac70b1d6d7",
+      "size_bytes": 1731204
+    },
+    "outputs/corrected_experiment/smoke_test/plots/baseline_vs_augmented_accuracy.png": {
+      "sha256": "c29e1fa3f5c3affdd5651445a45df0f0f5970856f1af663f0a656ef5081e2ed7",
+      "size_bytes": 75296
+    },
+    "outputs/corrected_experiment/smoke_test/plots/cnn_training_curves.png": {
+      "sha256": "24073530dd892ef2a12624f0e420957ca6ddd69184bac8707173b6fe92e62d93",
+      "size_bytes": 129477
+    },
+    "outputs/corrected_experiment/smoke_test/plots/confusion_matrix_augmented.png": {
+      "sha256": "7de08c73ef50de6498b92f5fc82435347a655bf996c64465b44da7b1aaff17b8",
+      "size_bytes": 125523
+    },
+    "outputs/corrected_experiment/smoke_test/plots/confusion_matrix_baseline.png": {
+      "sha256": "ea7202527f7b61a015c8e3e5f0e1a229aa6c7ffa0a03d7c1e52624197ac847a3",
+      "size_bytes": 127614
+    },
+    "outputs/corrected_experiment/smoke_test/plots/labeled_synthetic_samples.png": {
+      "sha256": "18f06578c781ba013b5703fe7e85c0f48394a753f76cd7a8beac948ddcd62caf",
+      "size_bytes": 101772
+    },
+    "outputs/corrected_experiment/smoke_test/plots/reconstructions.png": {
+      "sha256": "cd7679b997d0bf10c69865f13aca78efed1e13c79c218d9fc2f378bc13fe8f6e",
+      "size_bytes": 71897
+    },
+    "outputs/corrected_experiment/smoke_test/plots/vae_training_loss.png": {
+      "sha256": "48a21fb41368226f34b4ef32a4f3d92334af2e2c1b2ec4b4694e632c90ea9a43",
+      "size_bytes": 78128
+    },
+    "outputs/corrected_experiment/smoke_test/results/corrected_metrics.json": {
+      "sha256": "98d8b0d2e68c3abc4b5794c98e28d7d60d00161a2e80738c189381165c8a0dcf",
+      "size_bytes": 2820
+    },
+    "outputs/corrected_experiment/smoke_test/results/experiment_config.json": {
+      "sha256": "62815676ead8601019c78e7657dbfbeedfb6e0bd0ca1b30d277698d3bf266568",
+      "size_bytes": 3485
+    },
+    "outputs/corrected_experiment/smoke_test/results/final_results_summary.csv": {
+      "sha256": "c441c083167ad6e295d6bc39294eed4779c49410321b27e59882768b7383d676",
+      "size_bytes": 286
+    },
+    "outputs/corrected_experiment/smoke_test/results/training_histories.json": {
+      "sha256": "510ea44a845e954a72441fd2fad0c1a8bb3b049d85acbe4912f6c462f4d32055",
+      "size_bytes": 825
+    },
+    "outputs/experiment_b/data/test_labels.npy": {
+      "sha256": "996074233ccae69ee65b8551233f608adc1bce84b6b440e3531478a847958149",
+      "size_bytes": 80128
+    },
+    "outputs/experiment_b/data/variant_a_test_predictions.npy": {
+      "sha256": "ef1de6b2f05a5e85e7a008f45f8125f6c7cab34fbdb6aa92b692fbe5c0b70913",
+      "size_bytes": 80128
+    },
+    "outputs/experiment_b/data/variant_b_test_predictions.npy": {
+      "sha256": "824c19ebf2bb40fc1e941d96cf05fee3e84b21190d9ac784904a476bf1ba6d7c",
+      "size_bytes": 80128
+    },
+    "outputs/experiment_b/data/variant_c_test_predictions.npy": {
+      "sha256": "c0e2fb0931c3ac953fb30b804f5d0dcd6ad78ea7dedd161b40bd445f27f18fee",
+      "size_bytes": 80128
+    },
+    "outputs/experiment_b/data/variant_d_test_predictions.npy": {
+      "sha256": "1fc711c9962d410cedefb1c6723ff5e90177eed2f67fe3e1f13d70d48aa33f6f",
+      "size_bytes": 80128
+    },
+    "outputs/experiment_b/data/variant_e_test_predictions.npy": {
+      "sha256": "2f568450ffc02575922ddf90617a268bcb50d1eff7853a80cf8a5bd72eac8234",
+      "size_bytes": 80128
+    },
+    "outputs/experiment_b/experiment_config.json": {
+      "sha256": "46afcd586de717291c499b02dad65762b8b2ea20358c721d74caf4e13fafa60d",
+      "size_bytes": 7177
+    },
+    "outputs/experiment_b/final_results_summary.csv": {
+      "sha256": "42be2359b40502165b4262368b20d433310d4f9096696e16a082902760ae01e0",
+      "size_bytes": 536
+    },
+    "outputs/experiment_b/models/model_a_baseline.keras": {
+      "sha256": "def9a00f5d0adaa53373ab4c5a55d1746f965a255d48de521d563cdb0e7eb79d",
+      "size_bytes": 2739939
+    },
+    "outputs/experiment_b/models/model_b_unfiltered_vae.keras": {
+      "sha256": "d08ba94ad2bf4930637b384601ab1b6e0da80db8b0a7a28b55b8b59507f99943",
+      "size_bytes": 2739951
+    },
+    "outputs/experiment_b/models/model_c_filtered_vae.keras": {
+      "sha256": "f5448e2e0d5b27e3e51635e51fd32e960a13e8a9036aaa1da641662a24f7db60",
+      "size_bytes": 2739951
+    },
+    "outputs/experiment_b/models/model_d_traditional_aug.keras": {
+      "sha256": "1249d72ea4ced6fb94f3b18179e93942e1046f50e1db67177585ae72e4af2f7c",
+      "size_bytes": 2739951
+    },
+    "outputs/experiment_b/models/model_e_combined_aug.keras": {
+      "sha256": "609809946e3295b9c52d7dfba846c8a234c742c44cecb6b697b976440d5c09b6",
+      "size_bytes": 2739951
+    },
+    "outputs/experiment_b/plots/accuracy_comparison_barchart.png": {
+      "sha256": "684607a8f3e6319d7c018534874fcfb38ab317712cf65e7eef9beb4633f9dde0",
+      "size_bytes": 158870
+    },
+    "outputs/experiment_b/plots/confusion_matrices_all_variants.png": {
+      "sha256": "c9ae87ebe88c9c9879f840d15365de3333a66aacdc4dcd4817a9080497a107d8",
+      "size_bytes": 289912
+    },
+    "outputs/experiment_b/plots/confusion_matrix_variant_a.png": {
+      "sha256": "22149103fe097beb209335c9e251d340d35c0a663521881b6e9c1ad29815232d",
+      "size_bytes": 152264
+    },
+    "outputs/experiment_b/plots/confusion_matrix_variant_b.png": {
+      "sha256": "5f09e51644b36bd247e7256f4caec2c036294069a80bdcd0213db8ef4595b594",
+      "size_bytes": 148925
+    },
+    "outputs/experiment_b/plots/confusion_matrix_variant_c.png": {
+      "sha256": "dfe631492cb438f4c588c64a78c00875a5698c13aa68724cf148e97b7dc2a83c",
+      "size_bytes": 147899
+    },
+    "outputs/experiment_b/plots/confusion_matrix_variant_d.png": {
+      "sha256": "5676d86a21547c59a5092d0a8d371fb72a072436d560227d4ea3db2b92bbc476",
+      "size_bytes": 154781
+    },
+    "outputs/experiment_b/plots/confusion_matrix_variant_e.png": {
+      "sha256": "a32845c70a321a9465799f9ef592e60e16203dff532cedc767e6feb40fcfb7d1",
+      "size_bytes": 153912
+    },
+    "outputs/experiment_b/plots/traditional_augmentation_samples.png": {
+      "sha256": "fc97e8e5a1e1c8b0658716ac5c9bbc68a60cf80d1e29f0b8c76b1cd069c09f84",
+      "size_bytes": 76225
+    },
+    "outputs/experiment_b/plots/training_curves_all_variants.png": {
+      "sha256": "cd5a05272f1b6f0106d690cf67c79d4d110914a0cd7bd4408ac101d4a6a3bf56",
+      "size_bytes": 564785
+    },
+    "outputs/experiment_b/results/detailed_metrics.json": {
+      "sha256": "843d4998a430555a2afd51482263a21bdcf50ab2e319ae16483cc2d40be4c18c",
+      "size_bytes": 35457
+    },
+    "outputs/experiment_b/results/experiment_config.json": {
+      "sha256": "46afcd586de717291c499b02dad65762b8b2ea20358c721d74caf4e13fafa60d",
+      "size_bytes": 7177
+    },
+    "outputs/experiment_b/results/final_results_summary.csv": {
+      "sha256": "42be2359b40502165b4262368b20d433310d4f9096696e16a082902760ae01e0",
+      "size_bytes": 536
+    },
+    "outputs/experiment_b/results/mcnemar_holm_comparison.csv": {
+      "sha256": "f02bfb63eab29c8b4061dc39134195c57ad5ed701705b2ba4d68e03b0a23b976",
+      "size_bytes": 369
+    },
+    "outputs/experiment_b/results/training_histories.json": {
+      "sha256": "b6e8cd81d8df6ee7a6f6d7618f2f199739268ca9e9ced031b18094d3a1c6ecf1",
+      "size_bytes": 4115
+    },
+    "outputs/experiment_b/smoke_test/data/test_labels.npy": {
+      "sha256": "724a6b34daed6b875da8dc6768bb14e37192e9f9f01d886bf097bd0abcd8820b",
+      "size_bytes": 1728
+    },
+    "outputs/experiment_b/smoke_test/data/variant_a_test_predictions.npy": {
+      "sha256": "6f00e40d749b6df9c41bdbedc4a7f550004fbe9dba5efc2a49efb6a8de73150f",
+      "size_bytes": 1728
+    },
+    "outputs/experiment_b/smoke_test/data/variant_b_test_predictions.npy": {
+      "sha256": "9b9949d6c0303f17916d2bec4a09af85449ba0cf43af8fed34ccb6514cf5faf3",
+      "size_bytes": 1728
+    },
+    "outputs/experiment_b/smoke_test/data/variant_c_test_predictions.npy": {
+      "sha256": "e8995231e675fa05ff39b4bf5f5f30b85b2fdf53b812df05f84f4005cd8056d5",
+      "size_bytes": 1728
+    },
+    "outputs/experiment_b/smoke_test/data/variant_d_test_predictions.npy": {
+      "sha256": "a228c88b933db9d1e7e055f78a8a8851b717fc83bd927bbc48d57f6e32b234b3",
+      "size_bytes": 1728
+    },
+    "outputs/experiment_b/smoke_test/data/variant_e_test_predictions.npy": {
+      "sha256": "34c278e4701c2ef231a8f2e16ac3d0627bf85e2c4388fc741f43a5717b7ed249",
+      "size_bytes": 1728
+    },
+    "outputs/experiment_b/smoke_test/experiment_config.json": {
+      "sha256": "ffef13a5d3d89f5ac0872afde94c9df0f0d688082b41726b492a6445ceb303f8",
+      "size_bytes": 7156
+    },
+    "outputs/experiment_b/smoke_test/final_results_summary.csv": {
+      "sha256": "fbdc413321244305cd3c6d20ccbafd24a2a8d630b413519453bf51446409f4f2",
+      "size_bytes": 503
+    },
+    "outputs/experiment_b/smoke_test/models/model_a_baseline.keras": {
+      "sha256": "2bb825d53e7982832a5c61c652c3254a1e93ed8b1290e5945faebe11333f1aec",
+      "size_bytes": 2739939
+    },
+    "outputs/experiment_b/smoke_test/models/model_b_unfiltered_vae.keras": {
+      "sha256": "2e5bdaa7b9a0e17e4b038b065445c5489b094700338510fc8104bd80957e4ef1",
+      "size_bytes": 2739951
+    },
+    "outputs/experiment_b/smoke_test/models/model_c_filtered_vae.keras": {
+      "sha256": "ff96c5235eef8946714aed89e978b27e133e9815efa1a3b7888e02fa235c87d4",
+      "size_bytes": 2739951
+    },
+    "outputs/experiment_b/smoke_test/models/model_d_traditional_aug.keras": {
+      "sha256": "30519c81b6119ceb02cc14fe6092cfa35bf7c2dea4f36b95e9df77edb887c411",
+      "size_bytes": 2739951
+    },
+    "outputs/experiment_b/smoke_test/models/model_e_combined_aug.keras": {
+      "sha256": "b5196d0fa08382f567fdcb2c48b1cc072806f062b021a3f55e5349f0a9cd7105",
+      "size_bytes": 2739951
+    },
+    "outputs/experiment_b/smoke_test/plots/accuracy_comparison_barchart.png": {
+      "sha256": "992a981f441a8c35065efc9eea109e1795325585f1d695e3d57eccd047792d21",
+      "size_bytes": 137066
+    },
+    "outputs/experiment_b/smoke_test/plots/confusion_matrices_all_variants.png": {
+      "sha256": "f5bbc53ac3be4eacdd5a29f67b840a958ab896bea6d6009f8dc9f4bee5b121a5",
+      "size_bytes": 257640
+    },
+    "outputs/experiment_b/smoke_test/plots/confusion_matrix_variant_a.png": {
+      "sha256": "1dec7824b2143a97a42452604b4728651f156cfa70b7053ddcd758bdc6569f2a",
+      "size_bytes": 125558
+    },
+    "outputs/experiment_b/smoke_test/plots/confusion_matrix_variant_b.png": {
+      "sha256": "66bfe45a522e081cfbbeef90b642ecf21899e3be3477f8f4078587f9439d7c2b",
+      "size_bytes": 123033
+    },
+    "outputs/experiment_b/smoke_test/plots/confusion_matrix_variant_c.png": {
+      "sha256": "e14401340392cc766854fd8676212d091562bc53af5fb9e7602a669508ee0a20",
+      "size_bytes": 124277
+    },
+    "outputs/experiment_b/smoke_test/plots/confusion_matrix_variant_d.png": {
+      "sha256": "101fc922a62572122ff34ddbde4f3c1869074adb46a1a6b078de736d2ce19cbd",
+      "size_bytes": 124850
+    },
+    "outputs/experiment_b/smoke_test/plots/confusion_matrix_variant_e.png": {
+      "sha256": "2e39befcaf8ac128cbbe7daa3e5447fc3c8cafa6ae40aae645d58634c0432b97",
+      "size_bytes": 120856
+    },
+    "outputs/experiment_b/smoke_test/plots/traditional_augmentation_samples.png": {
+      "sha256": "7b76526659e444bd12b0599cc46d4c6fb7e86b112cb7f7ea4ad4a4dfdbd747fe",
+      "size_bytes": 52617
+    },
+    "outputs/experiment_b/smoke_test/plots/training_curves_all_variants.png": {
+      "sha256": "f73ae9cdd6c166397ac480c7193a0648ac1753dbe729febad0296089b4aefb10",
+      "size_bytes": 209151
+    },
+    "outputs/experiment_b/smoke_test/results/detailed_metrics.json": {
+      "sha256": "96739d54a9b515cea1a5153d48c181f50b6d0cc5cbd57981d1fcc52dd28f8581",
+      "size_bytes": 34399
+    },
+    "outputs/experiment_b/smoke_test/results/experiment_config.json": {
+      "sha256": "ffef13a5d3d89f5ac0872afde94c9df0f0d688082b41726b492a6445ceb303f8",
+      "size_bytes": 7156
+    },
+    "outputs/experiment_b/smoke_test/results/final_results_summary.csv": {
+      "sha256": "fbdc413321244305cd3c6d20ccbafd24a2a8d630b413519453bf51446409f4f2",
+      "size_bytes": 503
+    },
+    "outputs/experiment_b/smoke_test/results/mcnemar_holm_comparison.csv": {
+      "sha256": "16047e3c11da1548f5068d638104fe7e2a7b4c6a9c8fc20d9ccbd90f500a2860",
+      "size_bytes": 372
+    },
+    "outputs/experiment_b/smoke_test/results/training_histories.json": {
+      "sha256": "88b590626eea9e25b719818d9876ae494f599b22554bcf5fdefff21694abce0c",
+      "size_bytes": 1434
+    },
+    "outputs/filtered_experiment/data/accepted_synthetic_images.npy": {
+      "sha256": "3c81225ce03e2a384aa514697e24d6e29e4aa568859d69ff6ac8160a6872d2c5",
+      "size_bytes": 12497088
+    },
+    "outputs/filtered_experiment/data/accepted_synthetic_labels.npy": {
+      "sha256": "eaddb4a1188e97c7defc080be0c0af417aa8ffc60a038db02d3ba7a4251d648f",
+      "size_bytes": 32008
+    },
+    "outputs/filtered_experiment/data/all_candidate_images.npy": {
+      "sha256": "11a5ebe74ce3aa3c12d62f33a67dd7a7bcd68a9dacdddef1b88092f7e6eeb596",
+      "size_bytes": 15680128
+    },
+    "outputs/filtered_experiment/data/all_candidate_labels.npy": {
+      "sha256": "8d6ffbd471f68554596db3fd97468e00ec7598123ae40ccdd050c57fa2036e11",
+      "size_bytes": 40128
+    },
+    "outputs/filtered_experiment/data/baseline_test_predictions.npy": {
+      "sha256": "fbaaec6e267865f2177544e8c60efd51baf19e5670346ff064c70b41759a7cb6",
+      "size_bytes": 80128
+    },
+    "outputs/filtered_experiment/data/candidate_metadata.csv": {
+      "sha256": "ed424b6ef5d0b72a64995801f87b0285df1847e36b0dde1a822eeb96bf7ba7e1",
+      "size_bytes": 338526
+    },
+    "outputs/filtered_experiment/data/filtered_augmented_test_predictions.npy": {
+      "sha256": "f61f4bec3bbbecf896ddf6fa20d1bd457786a45a9603ca2d52ebf39dd4a2422e",
+      "size_bytes": 80128
+    },
+    "outputs/filtered_experiment/data/test_labels.npy": {
+      "sha256": "ff7e84b144c037e7215dfa787d6773550c5db83029d9a4e7bae6e90f605f081d",
+      "size_bytes": 10128
+    },
+    "outputs/filtered_experiment/experiment_config.json": {
+      "sha256": "a03c98ee3a2ccc2126044412598a233a61c7ecdaae94f00c2d19cb5deda0d8d9",
+      "size_bytes": 2895
+    },
+    "outputs/filtered_experiment/final_results_summary.csv": {
+      "sha256": "c7e69c2733d5333ae78f2acc92aca3cc10d3e0a0d6868d3d6e0372497a532bff",
+      "size_bytes": 309
+    },
+    "outputs/filtered_experiment/models/baseline_cnn.keras": {
+      "sha256": "e75a16c27503bfea65438870e2b41dff5bebf2a2112d3748c4e7022fa8698b31",
+      "size_bytes": 2739937
+    },
+    "outputs/filtered_experiment/models/filtered_augmented_cnn.keras": {
+      "sha256": "bf9dec3ff4e0924ae0214f1e63b34da58a3c905e31f928788d920b3fb0deaa61",
+      "size_bytes": 2739951
+    },
+    "outputs/filtered_experiment/models/vae_decoder.keras": {
+      "sha256": "48fb2367388e58fc6a77a79c01da7dda3030b21dc1c5b7862ad7ac7493e4bb64",
+      "size_bytes": 463228
+    },
+    "outputs/filtered_experiment/models/vae_encoder.keras": {
+      "sha256": "f21a232a2ebbc3a14654ed81ec08e60f81f0927dfa27d2c5eab17c1f6d898f14",
+      "size_bytes": 1731005
+    },
+    "outputs/filtered_experiment/plots/accepted_vs_rejected_samples_grid.png": {
+      "sha256": "96acf7fd2770053b7fd570f4acf3946c1db574ec40fe9db15c81128c2941881b",
+      "size_bytes": 121953
+    },
+    "outputs/filtered_experiment/plots/baseline_vs_filtered_accuracy.png": {
+      "sha256": "0143b15dfb30e5853de69516b78e7cbf28237e91a6930d3dce422942121f138e",
+      "size_bytes": 93848
+    },
+    "outputs/filtered_experiment/plots/cnn_training_curves.png": {
+      "sha256": "f36c50bf9deb5a8ba88f79fc5b1078de152739e0600ac86eae42082bffce4ca2",
+      "size_bytes": 294310
+    },
+    "outputs/filtered_experiment/plots/confidence_distribution.png": {
+      "sha256": "c9eaf4296f91ebd8190dc242001d127d20825e3dc97034a7036155b87ab18da3",
+      "size_bytes": 137836
+    },
+    "outputs/filtered_experiment/plots/confusion_matrix_baseline.png": {
+      "sha256": "d2686058929145ae51e8b6280f8a922ca4ace1e32d258a7213f5be757ccc81f3",
+      "size_bytes": 152132
+    },
+    "outputs/filtered_experiment/plots/confusion_matrix_candidates_before_filter.png": {
+      "sha256": "c17b72e3cd6ad1c9438b797b0efae3d1c5dc39704e9b151665a156701bfaf834",
+      "size_bytes": 209004
+    },
+    "outputs/filtered_experiment/plots/confusion_matrix_filtered_augmented.png": {
+      "sha256": "cb0b0e03595a3dc19b701692e7346f83e28a733708c6307b86b940ec12732e46",
+      "size_bytes": 149297
+    },
+    "outputs/filtered_experiment/results/experiment_config.json": {
+      "sha256": "a03c98ee3a2ccc2126044412598a233a61c7ecdaae94f00c2d19cb5deda0d8d9",
+      "size_bytes": 2895
+    },
+    "outputs/filtered_experiment/results/filtered_metrics.json": {
+      "sha256": "39e2f8793841a020a47ff7d63792d37ab0633ba3b3e48ceeb2d7043ee92672b3",
+      "size_bytes": 5953
+    },
+    "outputs/filtered_experiment/results/filtering_summary.json": {
+      "sha256": "191642cf8db2ff832a913b38f1e1a1eb0d4b42f1774fe8c656608ee3e5b0e3c5",
+      "size_bytes": 2746
+    },
+    "outputs/filtered_experiment/results/final_results_summary.csv": {
+      "sha256": "c7e69c2733d5333ae78f2acc92aca3cc10d3e0a0d6868d3d6e0372497a532bff",
+      "size_bytes": 309
+    },
+    "outputs/filtered_experiment/results/training_histories.json": {
+      "sha256": "0b418f1cf0bdd2e01c5e6be57d905fa05a45e3a2291fd3cb1e9bf7afb7ff427a",
+      "size_bytes": 1688
+    },
+    "outputs/filtered_experiment/smoke_test/data/accepted_synthetic_images.npy": {
+      "sha256": "acae687527ca3a9c10c792e49173c9e87c9029e3dddfba49f1524ced4f25c8db",
+      "size_bytes": 122432
+    },
+    "outputs/filtered_experiment/smoke_test/data/accepted_synthetic_labels.npy": {
+      "sha256": "132166ba828882b5e2632d5adcc79278ae5b6b3dcc4614f63bd35053182e4c8d",
+      "size_bytes": 440
+    },
+    "outputs/filtered_experiment/smoke_test/data/all_candidate_images.npy": {
+      "sha256": "6cba39cc77c98aef8b9c8b09b3df41ab7c1543edac9946b3f2b9e3b7319488db",
+      "size_bytes": 156928
+    },
+    "outputs/filtered_experiment/smoke_test/data/all_candidate_labels.npy": {
+      "sha256": "ac7f010d46a7ce805cec4166ccff4829e580329fa93f9281e1f7881f405fdcab",
+      "size_bytes": 528
+    },
+    "outputs/filtered_experiment/smoke_test/data/baseline_test_predictions.npy": {
+      "sha256": "48e07a81b0fef3a6ec6d628dab72dbd83866f5ab27f7b4891c3a212bdd97b4d0",
+      "size_bytes": 1728
+    },
+    "outputs/filtered_experiment/smoke_test/data/candidate_metadata.csv": {
+      "sha256": "722793b717e9f947d0b242a58780b6672a230c0a46ad32ebb0f7bdd5587715a6",
+      "size_bytes": 3431
+    },
+    "outputs/filtered_experiment/smoke_test/data/filtered_augmented_test_predictions.npy": {
+      "sha256": "c2e3ec5be43d542877183205901ba4b969b3d6fec8093271b2f31e6939e7f2df",
+      "size_bytes": 1728
+    },
+    "outputs/filtered_experiment/smoke_test/data/test_labels.npy": {
+      "sha256": "b096d5e2af346218479086a1c7f6b6b9eff32ccbd77d809487bef6cb11e24b0e",
+      "size_bytes": 328
+    },
+    "outputs/filtered_experiment/smoke_test/experiment_config.json": {
+      "sha256": "689f6f595a7c6ad647e0c77d29eb4d6d68188c148132d77a02b86a3755f5219b",
+      "size_bytes": 2850
+    },
+    "outputs/filtered_experiment/smoke_test/final_results_summary.csv": {
+      "sha256": "1f2f269487797fd43f6fdc4819909c08cf4c52df34d9d9aa5bca84a70f6abea1",
+      "size_bytes": 277
+    },
+    "outputs/filtered_experiment/smoke_test/models/baseline_cnn.keras": {
+      "sha256": "659d584776477c1b9c40ebaca35fce50b3a1d0d156b79a3024550ae12dc20ad5",
+      "size_bytes": 2739937
+    },
+    "outputs/filtered_experiment/smoke_test/models/filtered_augmented_cnn.keras": {
+      "sha256": "42e95d593c36083c59889d02568a7ffbfb26e2fdd33a4a0f62f47ea247ace159",
+      "size_bytes": 2739951
+    },
+    "outputs/filtered_experiment/smoke_test/models/vae_decoder.keras": {
+      "sha256": "27736db28f6a1ffa1bd67fd80750058f24ab080b3a80aa34a1693dd47734a341",
+      "size_bytes": 463228
+    },
+    "outputs/filtered_experiment/smoke_test/models/vae_encoder.keras": {
+      "sha256": "288c8a877877a1d4898b4dc8dd1cc60028e839dd0eed309ad5d2057bc828efbb",
+      "size_bytes": 1731005
+    },
+    "outputs/filtered_experiment/smoke_test/plots/accepted_vs_rejected_samples_grid.png": {
+      "sha256": "0f9d1c850fcc81129c596c7b70e014e39493e3985de2b4620af46630d955d0f4",
+      "size_bytes": 82040
+    },
+    "outputs/filtered_experiment/smoke_test/plots/baseline_vs_filtered_accuracy.png": {
+      "sha256": "382d8b842e030fd5924445543ac72d1976e78d2342afd9fe206106356a7ae8e0",
+      "size_bytes": 91103
+    },
+    "outputs/filtered_experiment/smoke_test/plots/cnn_training_curves.png": {
+      "sha256": "7d7d17a11000ea3769c9462f6039f1aedabdd5c273668e514cdc54fd2715cd90",
+      "size_bytes": 132848
+    },
+    "outputs/filtered_experiment/smoke_test/plots/confidence_distribution.png": {
+      "sha256": "ca13d351303c922685ef9fa937e54811247cbf275240600cf1e6838656a24d55",
+      "size_bytes": 126694
+    },
+    "outputs/filtered_experiment/smoke_test/plots/confusion_matrix_baseline.png": {
+      "sha256": "d1feeb631470e2a39af945d60df277a4131fc13387498720c79764651b5c90d0",
+      "size_bytes": 126271
+    },
+    "outputs/filtered_experiment/smoke_test/plots/confusion_matrix_candidates_before_filter.png": {
+      "sha256": "655fa633654b103db1b8bff45da71b75e9ac5b82384a3a2beca047871bb0580f",
+      "size_bytes": 130083
+    },
+    "outputs/filtered_experiment/smoke_test/plots/confusion_matrix_filtered_augmented.png": {
+      "sha256": "044116293088f65899a82384cd58465df9b07ee3846b565f62deceb9d9abf1ce",
+      "size_bytes": 124849
+    },
+    "outputs/filtered_experiment/smoke_test/results/experiment_config.json": {
+      "sha256": "689f6f595a7c6ad647e0c77d29eb4d6d68188c148132d77a02b86a3755f5219b",
+      "size_bytes": 2850
+    },
+    "outputs/filtered_experiment/smoke_test/results/filtered_metrics.json": {
+      "sha256": "d2341a734f25d9fdf9401b105a6a8d4e9b9feda172987d119cc9d025cc123404",
+      "size_bytes": 5863
+    },
+    "outputs/filtered_experiment/smoke_test/results/filtering_summary.json": {
+      "sha256": "ca8d9d81e2716565055d54489daa37ba7a0da838586857e311407a9ac729e309",
+      "size_bytes": 2691
+    },
+    "outputs/filtered_experiment/smoke_test/results/final_results_summary.csv": {
+      "sha256": "1f2f269487797fd43f6fdc4819909c08cf4c52df34d9d9aa5bca84a70f6abea1",
+      "size_bytes": 277
+    },
+    "outputs/filtered_experiment/smoke_test/results/training_histories.json": {
+      "sha256": "ee8203ed43fb3ba533c31bdf815d2ff83459202365a0380e11effacd487da102",
+      "size_bytes": 610
+    },
+    "outputs/generated_images/.gitkeep": {
+      "sha256": "5812b4bd94ce1438dfe30f78fa3923cd44f52e996812c100d6e2204953288bdd",
+      "size_bytes": 24
+    },
+    "outputs/generated_images/labeled_synthetic_samples.png": {
+      "sha256": "d0c2da1480f07c51139a306ec48d55af477870060b9620005f619f38394a2ab1",
+      "size_bytes": 45703
+    },
+    "outputs/generated_images/random_synthetic_samples.png": {
+      "sha256": "1ae17b88645324d07e41d924f1bcfa7292ad56b6e9819d5bc461576c62ea3b80",
+      "size_bytes": 41075
+    },
+    "outputs/plots/.gitkeep": {
+      "sha256": "5812b4bd94ce1438dfe30f78fa3923cd44f52e996812c100d6e2204953288bdd",
+      "size_bytes": 24
+    },
+    "outputs/plots/baseline_vs_augmented_accuracy.png": {
+      "sha256": "4087a9fac6f123e15359ea11cd4965f38adcb38e1ec6346bdc84a1428b5e2439",
+      "size_bytes": 97047
+    },
+    "outputs/plots/confusion_matrix_augmented.png": {
+      "sha256": "54031ef1da140909dd6115a6e9a261a3035f99ab8d1c35b1e7791f95b8b7b48e",
+      "size_bytes": 152713
+    },
+    "outputs/plots/vae_training_loss.png": {
+      "sha256": "0492a6718c2970ec5a56a293057c9296314fc69f46e02674e2b6ed02ceb3e0d9",
+      "size_bytes": 81549
+    },
+    "outputs/quality_audit/confusion_matrix_synthetic_vs_baseline.png": {
+      "sha256": "f5b8d3edf7ca878a868c38ee61bffb6d421e0a9b575cf006b58a4715abd963cf",
+      "size_bytes": 176241
+    },
+    "outputs/quality_audit/synthetic_quality_audit_summary.json": {
+      "sha256": "4e11efaf08e15d595d7b92faa13ce85cf851f6886600796de331db069d1f2382",
+      "size_bytes": 5628
+    },
+    "outputs/quality_audit/synthetic_samples_10x10_grid.png": {
+      "sha256": "0c317a1de1f2cf1d8c06dfcf305b95f5c7b717a13b0722c9157beb98fc60c3c0",
+      "size_bytes": 314731
+    },
+    "outputs/reconstructions/.gitkeep": {
+      "sha256": "5812b4bd94ce1438dfe30f78fa3923cd44f52e996812c100d6e2204953288bdd",
+      "size_bytes": 24
+    },
+    "outputs/reconstructions/latent_interpolation.png": {
+      "sha256": "a421d1f42a9d821b05a307986151e1f9a560cd8e26baaf8ad7fef4268c0e5772",
+      "size_bytes": 23975
+    },
+    "outputs/reconstructions/reconstructions.png": {
+      "sha256": "edd6f03cdac078c27adb4f39f5f79da89eea23aef43919aedf6595b3517cc0d5",
+      "size_bytes": 53492
+    },
+    "outputs/results/.gitkeep": {
+      "sha256": "5812b4bd94ce1438dfe30f78fa3923cd44f52e996812c100d6e2204953288bdd",
+      "size_bytes": 24
+    },
+    "outputs/results/augmented_results.json": {
+      "sha256": "c9af8e02e8dd62f5c4c574a0fd142b2b61cffeb2b4dc36f513882ae186a05235",
+      "size_bytes": 1096
+    },
+    "outputs/results/baseline_cnn.keras": {
+      "sha256": "dab60ef678fe5e0c600818e9d598bde675cfd19684c5fb1568a537da4f2488f6",
+      "size_bytes": 2739937
+    },
+    "outputs/results/baseline_results.json": {
+      "sha256": "5d75774c96d3ffedd31b021e357f887e5fda4796bdf65ac281254365480c2fc9",
+      "size_bytes": 1059
+    },
+    "outputs/results/final_results_summary.csv": {
+      "sha256": "03dab52b74a5307fb4bb1773dca8cf193caf0c5de537f6f9cc21fbe7bc87309b",
+      "size_bytes": 291
+    },
+    "outputs/results/vae_augmented_cnn.keras": {
+      "sha256": "38ff29eb13a271c31d333688bf7867c0c8d7e49f14057cdb72eea1f2fa4ade1c",
+      "size_bytes": 2739943
+    },
+    "outputs/results/vae_decoder.keras": {
+      "sha256": "3fd1b2e36c0716f0e19bf47a4ae26d77a5160f0cf92a95560caceafacb77ca5f",
+      "size_bytes": 463368
+    },
+    "outputs/results/vae_encoder.keras": {
+      "sha256": "1ec45f25d3bce8036a1c4b0de6184bfd4694c20ef9df6d969a8eb37512b84749",
+      "size_bytes": 1731204
+    },
+    "notebooks/VAE_Synthetic_Data_Augmentation.ipynb": {
+      "sha256": "59531d1e4fb411dc0e4f0ca09333629b60b5b4bab40062fa8f5ce9e2555985e0",
+      "size_bytes": 331983
+    },
+    "experiments/__init__.py": {
+      "sha256": "16660c69fd7eef15f5a8d867aca26253192462e2061efb30f0580512930ca53a",
+      "size_bytes": 772
+    },
+    "experiments/augmentation_comparison.py": {
+      "sha256": "3cde171d6dd65a1ea2113bee9b39670dd6c6f7e97a4983d13f3412aa6dc7a95e",
+      "size_bytes": 34073
+    },
+    "experiments/baseline.py": {
+      "sha256": "691df5e28736c795c55933fd1f2b51caaedf4c9e84b8cd750a66755cfcfc04b0",
+      "size_bytes": 4316
+    },
+    "experiments/corrected_experiment.py": {
+      "sha256": "95f5636f5de897e6358d7b159b1af954250277928bba5fd830e339ba7bca745a",
+      "size_bytes": 27707
+    },
+    "experiments/filtered_augmentation.py": {
+      "sha256": "eda623b69e01b40be57e16a1fc8e3f55e2ea1882e750f40a63b277a9ea2c92ae",
+      "size_bytes": 31517
+    },
+    "experiments/vae_augmentation.py": {
+      "sha256": "3a0012f302b2e8b0e97736c03abfdeffb144907ef372630879ba8210f8bbc1b8",
+      "size_bytes": 12813
+    },
+    "models/__init__.py": {
+      "sha256": "e3a772756039cb6e25745368055a9473d3871dc4d507c069fac78af6714f5842",
+      "size_bytes": 285
+    },
+    "models/cnn.py": {
+      "sha256": "f01caf56ba64fb36e2726c090e43df75d094204df337607a685a0e96a7b6e5f5",
+      "size_bytes": 1772
+    },
+    "models/vae.py": {
+      "sha256": "6b3912e70febc2c843815b1707313cf942f16ea2430d4432fe17102a744f2afe",
+      "size_bytes": 6650
+    },
+    "evaluation/__init__.py": {
+      "sha256": "0a9198ec28767b5a340d474de910cd2f36007ed3ab78ed2355db02aafe1816be",
+      "size_bytes": 555
+    },
+    "evaluation/metrics.py": {
+      "sha256": "e26bdb123281d41b60d370d2b5d7056fa23d8b6799a870341bedb2fcba82ff6d",
+      "size_bytes": 5029
+    },
+    "evaluation/statistical_tests.py": {
+      "sha256": "e91a4f3cdeac9126f1db9820f3ee8a67f91180bb69bcac5469de11cd0d0b505e",
+      "size_bytes": 3347
+    }
+  }
+}

@@ -1,0 +1,225 @@
+{
+    "experiment_name": "Experiment B: Controlled Comparison of Data Augmentation Strategies",
+    "smoke_test": false,
+    "status": "COMPLETED_RUN",
+    "random_seed": 42,
+    "dataset_split": {
+        "real_train_samples": 54000,
+        "real_val_samples": 6000,
+        "untouched_test_samples": 10000,
+        "stratified": true
+    },
+    "traditional_augmentation_policy": {
+        "rotation_factor": 0.03,
+        "translation_height_width": 0.08,
+        "zoom_factor": [
+            -0.05,
+            0.05
+        ],
+        "fill_mode": "constant",
+        "fill_value": 0.0,
+        "flips_applied": false,
+        "rationale": "Strictly label-preserving transformations for handwritten digits without flips"
+    },
+    "optimization_exposure_notes": {
+        "note": "Models with augmented samples execute more gradient steps per epoch at fixed batch size.",
+        "batch_size": 128,
+        "epochs": 5,
+        "steps_per_epoch": {
+            "A": 422,
+            "B": 461,
+            "C": 454,
+            "D": 422,
+            "E": 454
+        },
+        "total_gradient_steps": {
+            "A": 2110,
+            "B": 2305,
+            "C": 2270,
+            "D": 2110,
+            "E": 2270
+        }
+    },
+    "synthetic_provenance": {
+        "unfiltered_source_samples": 5000,
+        "filtered_accepted_samples": 3985,
+        "filter_threshold": 0.8,
+        "provenance_verified": true
+    },
+    "results_summary": [
+        {
+            "Variant": "A",
+            "Description": "Variant A (Real Baseline)",
+            "Training Images": 54000,
+            "Synthetic Images": 0,
+            "Traditional Aug": "No",
+            "Steps/Epoch": 422,
+            "Test Accuracy (%)": 99.06,
+            "Macro Precision (%)": 99.05,
+            "Macro Recall (%)": 99.06,
+            "Macro F1 (%)": 99.05
+        },
+        {
+            "Variant": "B",
+            "Description": "Variant B (Unfiltered VAE)",
+            "Training Images": 59000,
+            "Synthetic Images": 5000,
+            "Traditional Aug": "No",
+            "Steps/Epoch": 461,
+            "Test Accuracy (%)": 99.03,
+            "Macro Precision (%)": 99.03,
+            "Macro Recall (%)": 99.01,
+            "Macro F1 (%)": 99.02
+        },
+        {
+            "Variant": "C",
+            "Description": "Variant C (Filtered VAE)",
+            "Training Images": 57985,
+            "Synthetic Images": 3985,
+            "Traditional Aug": "No",
+            "Steps/Epoch": 454,
+            "Test Accuracy (%)": 98.84,
+            "Macro Precision (%)": 98.83,
+            "Macro Recall (%)": 98.84,
+            "Macro F1 (%)": 98.83
+        },
+        {
+            "Variant": "D",
+            "Description": "Variant D (Traditional Aug)",
+            "Training Images": 54000,
+            "Synthetic Images": 0,
+            "Traditional Aug": "Yes (rot/trans/zoom)",
+            "Steps/Epoch": 422,
+            "Test Accuracy (%)": 98.96,
+            "Macro Precision (%)": 98.95,
+            "Macro Recall (%)": 98.96,
+            "Macro F1 (%)": 98.95
+        },
+        {
+            "Variant": "E",
+            "Description": "Variant E (Combined Aug)",
+            "Training Images": 57985,
+            "Synthetic Images": 3985,
+            "Traditional Aug": "Yes (rot/trans/zoom)",
+            "Steps/Epoch": 454,
+            "Test Accuracy (%)": 99.07,
+            "Macro Precision (%)": 99.06,
+            "Macro Recall (%)": 99.06,
+            "Macro F1 (%)": 99.06
+        }
+    ],
+    "mcnemar_comparisons": [
+        {
+            "comparison": "Variant B vs Variant A",
+            "variant": "B",
+            "variant_name": "Variant B (Unfiltered VAE)",
+            "statistic": 41.0,
+            "raw_pvalue": 0.8284232741648999,
+            "contingency_table": [
+                [
+                    9862,
+                    44
+                ],
+                [
+                    41,
+                    53
+                ]
+            ],
+            "breakdown": {
+                "both_correct": 9862,
+                "baseline_only": 44,
+                "augmented_only": 41,
+                "both_wrong": 53
+            },
+            "holm_adjusted_pvalue": 1.0,
+            "is_significant_holm": false,
+            "significance_alpha": 0.05,
+            "accuracy_delta_pp": -0.03,
+            "macro_f1_delta_pp": -0.0328
+        },
+        {
+            "comparison": "Variant C vs Variant A",
+            "variant": "C",
+            "variant_name": "Variant C (Filtered VAE)",
+            "statistic": 40.0,
+            "raw_pvalue": 0.03706676743856045,
+            "contingency_table": [
+                [
+                    9844,
+                    62
+                ],
+                [
+                    40,
+                    54
+                ]
+            ],
+            "breakdown": {
+                "both_correct": 9844,
+                "baseline_only": 62,
+                "augmented_only": 40,
+                "both_wrong": 54
+            },
+            "holm_adjusted_pvalue": 0.1482670697542418,
+            "is_significant_holm": false,
+            "significance_alpha": 0.05,
+            "accuracy_delta_pp": -0.22,
+            "macro_f1_delta_pp": -0.2186
+        },
+        {
+            "comparison": "Variant D vs Variant A",
+            "variant": "D",
+            "variant_name": "Variant D (Traditional Aug)",
+            "statistic": 48.0,
+            "raw_pvalue": 0.38212581052922046,
+            "contingency_table": [
+                [
+                    9848,
+                    58
+                ],
+                [
+                    48,
+                    46
+                ]
+            ],
+            "breakdown": {
+                "both_correct": 9848,
+                "baseline_only": 58,
+                "augmented_only": 48,
+                "both_wrong": 46
+            },
+            "holm_adjusted_pvalue": 1.0,
+            "is_significant_holm": false,
+            "significance_alpha": 0.05,
+            "accuracy_delta_pp": -0.1,
+            "macro_f1_delta_pp": -0.0981
+        },
+        {
+            "comparison": "Variant E vs Variant A",
+            "variant": "E",
+            "variant_name": "Variant E (Combined Aug)",
+            "statistic": 45.0,
+            "raw_pvalue": 0.9999999999999989,
+            "contingency_table": [
+                [
+                    9861,
+                    45
+                ],
+                [
+                    46,
+                    48
+                ]
+            ],
+            "breakdown": {
+                "both_correct": 9861,
+                "baseline_only": 45,
+                "augmented_only": 46,
+                "both_wrong": 48
+            },
+            "holm_adjusted_pvalue": 1.0,
+            "is_significant_holm": false,
+            "significance_alpha": 0.05,
+            "accuracy_delta_pp": 0.01,
+            "macro_f1_delta_pp": 0.0102
+        }
+    ]
+}

@@ -1,0 +1,757 @@
+"""VAE LAB — Futuristic deep-purple AI SaaS design system inspired by reference UI."""
+
+from __future__ import annotations
+
+import html
+from typing import Iterable, Mapping, Sequence
+import streamlit as st
+
+# Design Tokens (deep plum/obsidian + vibrant violet-to-cyan gradients)
+BG_BASE = "#0C071A"
+BG_SIDEBAR = "#150B2E"
+BG_SURFACE = "#180F32"
+BG_ELEVATED = "#1F1440"
+BORDER_SUBTLE = "rgba(167, 139, 250, 0.16)"
+BORDER_ACCENT = "rgba(139, 92, 246, 0.45)"
+TEXT_PRIMARY = "#F5F3FF"
+TEXT_SECONDARY = "#A59BC4"
+VIOLET = "#8B5CF6"
+LAVENDER = "#A78BFA"
+CYAN = "#38BDF8"
+EMERALD = "#34D399"
+AMBER = "#FBBF24"
+ROSE = "#FB7185"
+
+BADGE_TOKENS: dict[str, tuple[str, str, str, str]] = {
+    "LEGACY_CONFOUNDED": ("LEGACY · CONFOUNDED", "rgba(251, 113, 133, 0.15)", "#FDA4AF", "rgba(251, 113, 133, 0.40)"),
+    "CORRECTED_SINGLE_SEED": ("CORRECTED · SINGLE SEED", "rgba(139, 92, 246, 0.18)", "#C4B5FD", "rgba(167, 139, 250, 0.42)"),
+    "SINGLE_SEED_PLATFORM": ("PLATFORM · SINGLE SEED", "rgba(56, 189, 248, 0.15)", "#7DD3FC", "rgba(56, 189, 248, 0.38)"),
+    "MULTI_SEED_VERIFIED": ("MULTI-SEED VERIFIED", "rgba(52, 211, 153, 0.15)", "#6EE7B7", "rgba(52, 211, 153, 0.38)"),
+    "SMOKE_TEST": ("SMOKE TEST", "rgba(251, 191, 36, 0.15)", "#FDE68A", "rgba(251, 191, 36, 0.38)"),
+}
+
+TONE_COLORS: dict[str, tuple[str, str, str]] = {
+    "info": ("rgba(139, 92, 246, 0.12)", "#DDD6FE", "rgba(167, 139, 250, 0.34)"),
+    "success": ("rgba(52, 211, 153, 0.11)", "#A7F3D0", "rgba(52, 211, 153, 0.34)"),
+    "warning": ("rgba(251, 191, 36, 0.11)", "#FDE68A", "rgba(251, 191, 36, 0.36)"),
+    "danger": ("rgba(251, 113, 133, 0.13)", "#FECDD3", "rgba(251, 113, 133, 0.42)"),
+    "neutral": ("rgba(167, 139, 250, 0.08)", "#E9E5FF", "rgba(167, 139, 250, 0.22)"),
+}
+
+_GLOBAL_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --vl-bg: #0C071A;
+  --vl-sidebar: #150B2E;
+  --vl-surface: #180F32;
+  --vl-elevated: #211545;
+  --vl-border: rgba(167, 139, 250, 0.17);
+  --vl-violet: #8B5CF6;
+  --vl-cyan: #38BDF8;
+  --vl-emerald: #34D399;
+  --vl-text: #F5F3FF;
+  --vl-muted: #A59BC4;
+}
+
+html, body, [class*="css"] {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.stApp {
+  background:
+    radial-gradient(620px circle at 18% -4%, rgba(139, 92, 246, 0.22), transparent 58%),
+    radial-gradient(520px circle at 92% 8%, rgba(56, 189, 248, 0.11), transparent 55%),
+    radial-gradient(640px circle at 72% 96%, rgba(124, 58, 237, 0.12), transparent 58%),
+    #0C071A;
+  color: #F5F3FF;
+}
+
+.block-container {
+  padding-top: 1.55rem;
+  padding-bottom: 3rem;
+  max-width: 1360px;
+}
+
+/* Sidebar: deep royal purple shell */
+section[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #1A0E3A 0%, #130929 55%, #0F0722 100%);
+  border-right: 1px solid rgba(167, 139, 250, 0.16);
+  box-shadow: 4px 0 28px rgba(0, 0, 0, 0.35);
+}
+section[data-testid="stSidebar"] .block-container {
+  padding-top: 0.9rem;
+}
+
+/* Compact futuristic sidebar nav links */
+section[data-testid="stSidebarNav"] {
+  padding-top: 0.15rem;
+  padding-bottom: 0.4rem;
+}
+section[data-testid="stSidebarNav"] ul {
+  padding-top: 0.15rem;
+}
+section[data-testid="stSidebarNav"] a {
+  border-radius: 999px;
+  padding: 0.42rem 0.85rem;
+  margin-bottom: 0.20rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #C4BBD9;
+  border: 1px solid transparent;
+  transition: all 0.18s ease;
+}
+section[data-testid="stSidebarNav"] a:hover {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(167, 139, 250, 0.28);
+  color: #FFFFFF;
+}
+section[data-testid="stSidebarNav"] a[aria-current="page"] {
+  background: linear-gradient(90deg, #7C3AED 0%, #8B5CF6 48%, #38BDF8 100%);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF !important;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.42);
+}
+section[data-testid="stSidebarNav"] a[aria-current="page"] span {
+  color: #FFFFFF !important;
+}
+
+/* Brand block */
+.vl-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  padding: 0.55rem 0.5rem 0.9rem 0.5rem;
+  margin-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.16);
+}
+.vl-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #EC4899 0%, #8B5CF6 52%, #38BDF8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #FFFFFF;
+  letter-spacing: 0.03em;
+  box-shadow: 0 0 22px rgba(139, 92, 246, 0.55);
+  flex-shrink: 0;
+}
+.vl-brand-title {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: 0.04em;
+  line-height: 1.08;
+}
+.vl-brand-sub {
+  font-size: 0.64rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #A78BFA;
+  margin-top: 0.22rem;
+}
+
+/* Sidebar context divider + footer card */
+.vl-sb-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #8B7EB0;
+  margin: 0.65rem 0 0.28rem 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(167, 139, 250, 0.14);
+}
+.vl-sb-status {
+  margin-top: 0.9rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(139, 92, 246, 0.20) 0%, rgba(56, 189, 248, 0.08) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.26);
+}
+.vl-sb-status-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #F5F3FF;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.vl-sb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34D399;
+  box-shadow: 0 0 10px #34D399;
+  display: inline-block;
+}
+.vl-sb-status-sub {
+  font-size: 0.68rem;
+  color: #B4AAD0;
+  margin-top: 0.24rem;
+  line-height: 1.38;
+}
+
+/* Hero & Page Headers */
+.vl-page-header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(31, 20, 64, 0.92) 0%, rgba(21, 12, 46, 0.95) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.22);
+  border-radius: 18px;
+  padding: 1.25rem 1.55rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.vl-page-header::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, #8B5CF6 0%, #38BDF8 65%, #34D399 100%);
+}
+.vl-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(480px circle at 88% 20%, rgba(56, 189, 248, 0.16), transparent 55%),
+    radial-gradient(440px circle at 10% 80%, rgba(139, 92, 246, 0.26), transparent 55%),
+    linear-gradient(135deg, #211248 0%, #160C33 56%, #110828 100%);
+  border: 1px solid rgba(167, 139, 250, 0.30);
+  border-radius: 20px;
+  padding: 1.7rem 1.95rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.vl-hero::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, #EC4899 0%, #8B5CF6 48%, #38BDF8 100%);
+}
+.vl-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  background: linear-gradient(90deg, #C4B5FD, #38BDF8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.38rem;
+}
+.vl-h1 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.025em;
+  margin: 0;
+  line-height: 1.18;
+}
+.vl-hero .vl-h1 {
+  font-size: 2.15rem;
+  font-weight: 800;
+}
+.vl-subtitle {
+  font-size: 0.92rem;
+  color: #B4AAD0;
+  margin-top: 0.42rem;
+  margin-bottom: 0;
+  line-height: 1.5;
+  max-width: 780px;
+}
+.vl-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+/* Section header */
+.vl-section {
+  margin-top: 1.25rem;
+  margin-bottom: 0.72rem;
+  padding-bottom: 0.38rem;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.14);
+}
+.vl-section-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #F5F3FF;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.vl-section-sub {
+  font-size: 0.79rem;
+  color: #A59BC4;
+  margin-top: 0.16rem;
+}
+
+/* Premium KPI Cards with mini gradient bars */
+.vl-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.1rem;
+}
+.vl-kpi {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #1E1340 0%, #140B2B 100%);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  border-radius: 16px;
+  padding: 1.05rem 1.18rem;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.vl-kpi:hover {
+  transform: translateY(-2px);
+  border-color: rgba(167, 139, 250, 0.48);
+  box-shadow: 0 14px 32px rgba(91, 33, 182, 0.28);
+}
+.vl-kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+.vl-kpi-label {
+  font-size: 0.69rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #A59BC4;
+}
+.vl-kpi-value {
+  font-size: 1.72rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+.vl-kpi-sub {
+  font-size: 0.75rem;
+  color: #9388B5;
+  margin-top: 0.28rem;
+}
+.vl-kpi-delta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.18);
+  color: #DDD6FE;
+  border: 1px solid rgba(167, 139, 250, 0.30);
+  white-space: nowrap;
+}
+.vl-kpi-delta.good { background: rgba(52, 211, 153, 0.16); color: #6EE7B7; border-color: rgba(52, 211, 153, 0.34); }
+.vl-kpi-delta.cyan { background: rgba(56, 189, 248, 0.15); color: #7DD3FC; border-color: rgba(56, 189, 248, 0.34); }
+.vl-kpi-delta.warn { background: rgba(251, 191, 36, 0.15); color: #FDE68A; border-color: rgba(251, 191, 36, 0.34); }
+.vl-kpi-delta.bad  { background: rgba(251, 113, 133, 0.15); color: #FDA4AF; border-color: rgba(251, 113, 133, 0.36); }
+
+.vl-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 30px;
+  margin-top: 0.75rem;
+}
+.vl-spark-bar {
+  flex: 1;
+  border-radius: 4px 4px 2px 2px;
+  min-height: 5px;
+  opacity: 0.92;
+}
+.vl-spark-bar.violet { background: linear-gradient(180deg, #A78BFA 0%, rgba(76, 29, 149, 0.35) 100%); }
+.vl-spark-bar.cyan   { background: linear-gradient(180deg, #38BDF8 0%, rgba(14, 116, 144, 0.32) 100%); }
+.vl-spark-bar.good   { background: linear-gradient(180deg, #34D399 0%, rgba(6, 95, 70, 0.32) 100%); }
+.vl-spark-bar.warn   { background: linear-gradient(180deg, #FBBF24 0%, rgba(146, 64, 14, 0.30) 100%); }
+
+/* Neural Activity-style run feed */
+.vl-feed-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.68rem 0.25rem;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.11);
+}
+.vl-feed-item:last-child { border-bottom: none; }
+.vl-feed-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.vl-feed-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #F5F3FF;
+  line-height: 1.25;
+}
+.vl-feed-sub {
+  font-size: 0.74rem;
+  color: #A59BC4;
+  margin-top: 0.14rem;
+  line-height: 1.38;
+}
+
+/* Badges & Pills */
+.vl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.24rem 0.68rem;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.vl-mono-pill {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  padding: 0.18rem 0.56rem;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.30);
+  color: #DDD6FE;
+}
+
+/* Callout banners */
+.vl-callout {
+  border-radius: 13px;
+  padding: 0.8rem 1.05rem;
+  margin: 0.65rem 0 1rem 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  backdrop-filter: blur(6px);
+}
+
+/* Pipeline flow nodes */
+.vl-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.9rem 0;
+}
+.vl-flow-node {
+  background: linear-gradient(160deg, #211546 0%, #160D31 100%);
+  border: 1px solid rgba(167, 139, 250, 0.32);
+  border-radius: 999px;
+  padding: 0.42rem 0.86rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: #EDE9FE;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.vl-flow-arrow {
+  background: linear-gradient(90deg, #A78BFA, #38BDF8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+/* Action orb (subtle reference accent on Home) */
+.vl-orb-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 0.85rem 0 0.5rem 0;
+}
+.vl-orb {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8B5CF6 0%, #38BDF8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  color: #FFFFFF;
+  box-shadow: 0 0 34px rgba(139, 92, 246, 0.58), 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+/* Native Streamlit container & widget polish */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+  background: linear-gradient(170deg, rgba(28, 17, 58, 0.86) 0%, rgba(19, 11, 41, 0.90) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.18) !important;
+  border-radius: 16px !important;
+  padding: 0.32rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30);
+  transition: border-color 0.18s ease;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+  border-color: rgba(167, 139, 250, 0.34) !important;
+}
+
+button[data-baseweb="tab"] {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #A59BC4;
+  padding: 0.58rem 1rem;
+  transition: color 0.15s ease;
+}
+button[data-baseweb="tab"][aria-selected="true"] {
+  color: #FFFFFF;
+}
+div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
+  background: linear-gradient(90deg, #8B5CF6 0%, #38BDF8 100%);
+  height: 3px;
+  border-radius: 999px;
+}
+
+div[data-testid="stExpander"] details {
+  background: #170E31;
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 14px;
+}
+div[data-testid="stDataFrame"] {
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Vibrant violet-to-cyan primary button */
+div.stButton > button[kind="primary"] {
+  background: linear-gradient(90deg, #7C3AED 0%, #8B5CF6 50%, #38BDF8 100%);
+  border: none;
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-weight: 700;
+  padding: 0.48rem 1.25rem;
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.42);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+div.stButton > button[kind="primary"]:hover {
+  filter: brightness(1.09);
+  transform: translateY(-1px);
+}
+div.stButton > button:not([kind="primary"]),
+div.stDownloadButton > button {
+  background: rgba(33, 21, 69, 0.85);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  border-radius: 999px;
+  color: #EDE9FE;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+div.stButton > button:not([kind="primary"]):hover,
+div.stDownloadButton > button:hover {
+  border-color: #38BDF8;
+  background: rgba(139, 92, 246, 0.22);
+  color: #FFFFFF;
+}
+
+div[data-testid="stImage"] img {
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.22);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+div[data-testid="stMetric"] {
+  background: linear-gradient(160deg, #1E1340 0%, #140B2B 100%);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  border-radius: 14px;
+  padding: 0.82rem 1rem;
+}
+div[data-testid="stMetricLabel"] {
+  color: #A59BC4;
+  font-size: 0.76rem;
+}
+
+/* Page link styling inside Home workspace cards */
+div[data-testid="stPageLink-NavLink"] a {
+  color: #7DD3FC !important;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+div[data-testid="stPageLink-NavLink"] a:hover {
+  color: #FFFFFF !important;
+}
+</style>
+"""
+
+
+def inject_global_css() -> None:
+    """Injects the unified VAE LAB futuristic dark-purple stylesheet."""
+    st.markdown(_GLOBAL_CSS, unsafe_allow_html=True)
+
+
+def render_brand_sidebar() -> None:
+    """Renders the cohesive VAE LAB brand header and subtle environment status pill."""
+    with st.sidebar:
+        st.markdown(
+            """
+            <div class="vl-brand">
+              <div class="vl-logo">VL</div>
+              <div>
+                <div class="vl-brand-title">VAE LAB</div>
+                <div class="vl-brand-sub">Synthetic Intelligence</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
+def render_sidebar_status_card() -> None:
+    """Optional compact status footer placed at the bottom of the sidebar."""
+    with st.sidebar:
+        st.markdown(
+            """
+            <div class="vl-sb-status">
+              <div class="vl-sb-status-title"><span class="vl-sb-dot"></span> Archive Frozen</div>
+              <div class="vl-sb-status-sub">Historical outputs/ protected read-only · SHA-256 verified.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
+def format_badge_html(badge_key: str) -> str:
+    label, bg, fg, border = BADGE_TOKENS.get(
+        badge_key,
+        (badge_key or "UNSPECIFIED", "rgba(167,139,250,0.12)", "#DDD6FE", "rgba(167,139,250,0.28)"),
+    )
+    return (
+        f'<span class="vl-badge" style="background:{bg};color:{fg};'
+        f'border:1px solid {border};">● {html.escape(label)}</span>'
+    )
+
+
+def render_badge(badge_key: str) -> None:
+    st.markdown(format_badge_html(badge_key), unsafe_allow_html=True)
+
+
+def render_page_header(
+    title: str,
+    subtitle: str,
+    eyebrow: str = "VAE LAB WORKSPACE",
+    badge_key: str | None = None,
+    hero: bool = False,
+) -> None:
+    cls = "vl-hero" if hero else "vl-page-header"
+    badge_html = format_badge_html(badge_key) if badge_key else ""
+    st.markdown(
+        f"""
+        <div class="{cls}">
+          <div class="vl-header-row">
+            <div>
+              <div class="vl-eyebrow">{html.escape(eyebrow)}</div>
+              <h1 class="vl-h1">{html.escape(title)}</h1>
+              <p class="vl-subtitle">{html.escape(subtitle)}</p>
+            </div>
+            <div>{badge_html}</div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_section_header(title: str, subtitle: str | None = None) -> None:
+    sub_html = f'<div class="vl-section-sub">{html.escape(subtitle)}</div>' if subtitle else ""
+    st.markdown(
+        f'<div class="vl-section"><div class="vl-section-title">{html.escape(title)}</div>{sub_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _spark_html(bars: Sequence[float] | None, tone: str) -> str:
+    if not bars:
+        return ""
+    vals = [float(v) for v in bars]
+    lo, hi = min(vals), max(vals)
+    span = (hi - lo) if hi > lo else 1.0
+    bar_cls = tone if tone in ("cyan", "good", "warn") else "violet"
+    spans = []
+    for v in vals:
+        pct = 24.0 + 76.0 * ((v - lo) / span) if hi > lo else 60.0
+        spans.append(f'<div class="vl-spark-bar {bar_cls}" style="height:{pct:.0f}%;"></div>')
+    return f'<div class="vl-spark">{"".join(spans)}</div>'
+
+
+def render_kpi_row(items: Iterable[Mapping[str, object]]) -> None:
+    """Renders sleek violet-glass KPI cards with optional REAL-data mini sparkline bars."""
+    cards = []
+    for item in items:
+        label = html.escape(str(item.get("label", "")))
+        value = html.escape(str(item.get("value", "—")))
+        delta = item.get("delta")
+        sub = item.get("sub")
+        tone = str(item.get("tone", "violet"))
+        delta_cls = f"vl-kpi-delta {tone}" if tone in ("good", "cyan", "warn", "bad") else "vl-kpi-delta"
+        delta_html = f'<span class="{delta_cls}">{html.escape(str(delta))}</span>' if delta else ""
+        sub_html = f'<div class="vl-kpi-sub">{html.escape(str(sub))}</div>' if sub else ""
+        spark_html = _spark_html(item.get("spark"), tone)  # type: ignore[arg-type]
+        cards.append(
+            f'<div class="vl-kpi">'
+            f'<div class="vl-kpi-top"><span class="vl-kpi-label">{label}</span>{delta_html}</div>'
+            f'<div class="vl-kpi-value">{value}</div>'
+            f'{sub_html}'
+            f'{spark_html}'
+            f'</div>'
+        )
+    st.markdown(f'<div class="vl-kpi-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
+
+
+def render_callout(message: str, tone: str = "info", title: str | None = None) -> None:
+    bg, fg, border = TONE_COLORS.get(tone, TONE_COLORS["info"])
+    title_html = f"<strong>{html.escape(title)}:</strong> " if title else ""
+    st.markdown(
+        f'<div class="vl-callout" style="background:{bg};color:{fg};border:1px solid {border};">'
+        f'{title_html}{html.escape(message)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_flow_diagram(steps: Iterable[str]) -> None:
+    parts = []
+    step_list = list(steps)
+    for i, step in enumerate(step_list):
+        parts.append(f'<span class="vl-flow-node">{html.escape(step)}</span>')
+        if i < len(step_list) - 1:
+            parts.append('<span class="vl-flow-arrow">→</span>')
+    st.markdown(f'<div class="vl-flow">{"".join(parts)}</div>', unsafe_allow_html=True)
+
+
+def render_activity_feed(items: Iterable[Mapping[str, str]]) -> None:
+    """Renders a sleek Neural Activity-style feed strictly from real registered runs."""
+    rows = []
+    for item in items:
+        icon = html.escape(item.get("icon", "◈"))
+        bg = item.get("bg", "rgba(139, 92, 246, 0.22)")
+        fg = item.get("fg", "#C4B5FD")
+        title = html.escape(item.get("title", ""))
+        sub = html.escape(item.get("sub", ""))
+        tag = html.escape(item.get("tag", ""))
+        rows.append(
+            f'<div class="vl-feed-item">'
+            f'<div class="vl-feed-icon" style="background:{bg};color:{fg};">{icon}</div>'
+            f'<div style="flex:1;min-width:0;">'
+            f'<div style="display:flex;justify-content:space-between;gap:0.5rem;">'
+            f'<span class="vl-feed-title">{title}</span>'
+            f'<span style="font-family:JetBrains Mono,monospace;font-size:0.66rem;color:#8B7EB0;">{tag}</span>'
+            f'</div>'
+            f'<div class="vl-feed-sub">{sub}</div>'
+            f'</div></div>'
+        )
+    st.markdown("".join(rows), unsafe_allow_html=True)

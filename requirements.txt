@@ -1,0 +1,15 @@
+# Core deep learning framework
+tensorflow>=2.16.0
+
+# Scientific computing and data manipulation
+numpy>=1.26.0
+pandas>=2.0.0
+
+# Visualization
+matplotlib>=3.8.0
+
+# Machine learning metrics and utilities
+scikit-learn>=1.4.0
+
+# Statistical significance tests (McNemar's test)
+statsmodels>=0.14.0

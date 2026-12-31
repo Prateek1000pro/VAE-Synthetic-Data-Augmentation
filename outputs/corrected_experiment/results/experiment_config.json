@@ -1,0 +1,116 @@
+{
+    "experiment_name": "Corrected VAE Synthetic Data Augmentation",
+    "smoke_test": false,
+    "status": "COMPLETED_RUN",
+    "random_seed": 42,
+    "split_configuration": {
+        "real_train_samples": 54000,
+        "real_val_samples": 6000,
+        "untouched_test_samples": 10000,
+        "stratified": true,
+        "validation_leakage_prevented": true,
+        "train_class_distribution": {
+            "0": 5331,
+            "1": 6068,
+            "2": 5362,
+            "3": 5518,
+            "4": 5258,
+            "5": 4879,
+            "6": 5326,
+            "7": 5638,
+            "8": 5266,
+            "9": 5354
+        },
+        "val_class_distribution": {
+            "0": 592,
+            "1": 674,
+            "2": 596,
+            "3": 613,
+            "4": 584,
+            "5": 542,
+            "6": 592,
+            "7": 627,
+            "8": 585,
+            "9": 595
+        },
+        "test_class_distribution": {
+            "0": 980,
+            "1": 1135,
+            "2": 1032,
+            "3": 1010,
+            "4": 982,
+            "5": 892,
+            "6": 958,
+            "7": 1028,
+            "8": 974,
+            "9": 1009
+        }
+    },
+    "vae_configuration": {
+        "latent_dim": 16,
+        "epochs": 10,
+        "batch_size": 128,
+        "learning_rate": 0.001,
+        "training_samples": 54000,
+        "leakage_free": true
+    },
+    "synthetic_generation": {
+        "samples_per_class": 500,
+        "total_synthetic": 5000,
+        "noise_stddev": 0.5,
+        "source_data": "Real training split only (54k)"
+    },
+    "cnn_configuration": {
+        "architecture": "Standard CNN (Conv32-Conv64-Dense128-Dropout0.3-Dense10)",
+        "epochs": 5,
+        "batch_size": 128,
+        "baseline_training_samples": 54000,
+        "augmented_training_samples": 59000,
+        "validation_data": "Explicit (6000 real images)",
+        "validation_split_used": false,
+        "augmented_dataset_shuffled": true,
+        "comparable_initialization": true
+    },
+    "metrics_summary": {
+        "baseline": {
+            "val_loss": 0.039904139935970306,
+            "val_accuracy": 0.9881666898727417,
+            "test_accuracy_pct": 99.03999999999999,
+            "macro_precision_pct": 99.02889464981195,
+            "macro_recall_pct": 99.03675653502155,
+            "macro_f1_pct": 99.03107382391013
+        },
+        "augmented": {
+            "val_loss": 0.04565223678946495,
+            "val_accuracy": 0.9860000014305115,
+            "test_accuracy_pct": 98.92,
+            "macro_precision_pct": 98.91709042834164,
+            "macro_recall_pct": 98.900226036062,
+            "macro_f1_pct": 98.90623225060831
+        },
+        "comparison": {
+            "accuracy_difference_pp": -0.11999999999999034,
+            "macro_f1_difference_pp": -0.124841573301822,
+            "mcnemar_statistic": 40.0,
+            "mcnemar_pvalue": 0.2513221034748546,
+            "is_statistically_significant": false,
+            "significance_alpha": 0.05,
+            "contingency_table": [
+                [
+                    9852,
+                    52
+                ],
+                [
+                    40,
+                    56
+                ]
+            ],
+            "breakdown": {
+                "both_correct": 9852,
+                "baseline_only": 52,
+                "augmented_only": 40,
+                "both_wrong": 56
+            }
+        }
+    }
+}

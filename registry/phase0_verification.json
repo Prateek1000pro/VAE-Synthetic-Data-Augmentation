@@ -1,0 +1,578 @@
+{
+  "phase": "Phase 0",
+  "status": "PASSED",
+  "verified_at_utc": "2026-12-31T04:05:13.232168+00:00",
+  "required_python": "3.11.9",
+  "python_executable": "C:\\venvs\\vae-aug\\Scripts\\python.exe",
+  "python_version": "3.11.9",
+  "venv_path": "C:\\venvs\\vae-aug",
+  "venv_system_site_packages": false,
+  "legacy_project_venv_left_untouched": true,
+  "windows_long_paths_modified": false,
+  "git_branch": "main",
+  "git_committed": false,
+  "pip_check": "No broken requirements found.",
+  "import_versions": {
+    "tensorflow": "2.21.0",
+    "keras": "3.15.1",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.1",
+    "streamlit": "1.69.0",
+    "plotly": "7.3.0",
+    "statsmodels": "0.15.0",
+    "numba": "0.68.1",
+    "umap-learn": "0.6.1"
+  },
+  "import_errors": {},
+  "npy_verification": {
+    "total": 36,
+    "clean": 36,
+    "total_bytes": 45246864,
+    "errors": [],
+    "files": [
+      {
+        "path": "outputs/corrected_experiment/data/augmented_test_predictions.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/corrected_experiment/data/baseline_test_predictions.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/corrected_experiment/data/synthetic_images.npy",
+        "shape": [
+          5000,
+          28,
+          28,
+          1
+        ],
+        "dtype": "float32",
+        "bytes": 15680128,
+        "clean": true
+      },
+      {
+        "path": "outputs/corrected_experiment/data/synthetic_labels.npy",
+        "shape": [
+          5000
+        ],
+        "dtype": "int64",
+        "bytes": 40128,
+        "clean": true
+      },
+      {
+        "path": "outputs/corrected_experiment/data/test_labels.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "uint8",
+        "bytes": 10128,
+        "clean": true
+      },
+      {
+        "path": "outputs/corrected_experiment/smoke_test/data/augmented_test_predictions.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/corrected_experiment/smoke_test/data/baseline_test_predictions.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/corrected_experiment/smoke_test/data/synthetic_images.npy",
+        "shape": [
+          50,
+          28,
+          28,
+          1
+        ],
+        "dtype": "float32",
+        "bytes": 156928,
+        "clean": true
+      },
+      {
+        "path": "outputs/corrected_experiment/smoke_test/data/synthetic_labels.npy",
+        "shape": [
+          50
+        ],
+        "dtype": "int64",
+        "bytes": 528,
+        "clean": true
+      },
+      {
+        "path": "outputs/corrected_experiment/smoke_test/data/test_labels.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "uint8",
+        "bytes": 328,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/data/test_labels.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/data/variant_a_test_predictions.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/data/variant_b_test_predictions.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/data/variant_c_test_predictions.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/data/variant_d_test_predictions.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/data/variant_e_test_predictions.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/data/test_labels.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/data/variant_a_test_predictions.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/data/variant_b_test_predictions.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/data/variant_c_test_predictions.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/data/variant_d_test_predictions.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/data/variant_e_test_predictions.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/data/accepted_synthetic_images.npy",
+        "shape": [
+          3985,
+          28,
+          28,
+          1
+        ],
+        "dtype": "float32",
+        "bytes": 12497088,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/data/accepted_synthetic_labels.npy",
+        "shape": [
+          3985
+        ],
+        "dtype": "int64",
+        "bytes": 32008,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/data/all_candidate_images.npy",
+        "shape": [
+          5000,
+          28,
+          28,
+          1
+        ],
+        "dtype": "float32",
+        "bytes": 15680128,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/data/all_candidate_labels.npy",
+        "shape": [
+          5000
+        ],
+        "dtype": "int64",
+        "bytes": 40128,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/data/baseline_test_predictions.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/data/filtered_augmented_test_predictions.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "int64",
+        "bytes": 80128,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/data/test_labels.npy",
+        "shape": [
+          10000
+        ],
+        "dtype": "uint8",
+        "bytes": 10128,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/data/accepted_synthetic_images.npy",
+        "shape": [
+          39,
+          28,
+          28,
+          1
+        ],
+        "dtype": "float32",
+        "bytes": 122432,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/data/accepted_synthetic_labels.npy",
+        "shape": [
+          39
+        ],
+        "dtype": "int64",
+        "bytes": 440,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/data/all_candidate_images.npy",
+        "shape": [
+          50,
+          28,
+          28,
+          1
+        ],
+        "dtype": "float32",
+        "bytes": 156928,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/data/all_candidate_labels.npy",
+        "shape": [
+          50
+        ],
+        "dtype": "int64",
+        "bytes": 528,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/data/baseline_test_predictions.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/data/filtered_augmented_test_predictions.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "int64",
+        "bytes": 1728,
+        "clean": true
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/data/test_labels.npy",
+        "shape": [
+          200
+        ],
+        "dtype": "uint8",
+        "bytes": 328,
+        "clean": true
+      }
+    ]
+  },
+  "keras_verification": {
+    "total": 30,
+    "passed_dummy_inference": 30,
+    "total_bytes": 65771112,
+    "errors": [],
+    "files": [
+      {
+        "path": "outputs/corrected_experiment/models/baseline_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739943,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/corrected_experiment/models/vae_augmented_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/corrected_experiment/models/vae_decoder.keras",
+        "output_shape": "(2,28,28,1)",
+        "bytes": 463368,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/corrected_experiment/models/vae_encoder.keras",
+        "output_shape": "3x(2,16)",
+        "bytes": 1731204,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/corrected_experiment/smoke_test/models/baseline_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739943,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/corrected_experiment/smoke_test/models/vae_augmented_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/corrected_experiment/smoke_test/models/vae_decoder.keras",
+        "output_shape": "(2,28,28,1)",
+        "bytes": 463368,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/corrected_experiment/smoke_test/models/vae_encoder.keras",
+        "output_shape": "3x(2,16)",
+        "bytes": 1731204,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/models/model_a_baseline.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739939,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/models/model_b_unfiltered_vae.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/models/model_c_filtered_vae.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/models/model_d_traditional_aug.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/models/model_e_combined_aug.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/models/model_a_baseline.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739939,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/models/model_b_unfiltered_vae.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/models/model_c_filtered_vae.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/models/model_d_traditional_aug.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/experiment_b/smoke_test/models/model_e_combined_aug.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/filtered_experiment/models/baseline_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739937,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/filtered_experiment/models/filtered_augmented_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/filtered_experiment/models/vae_decoder.keras",
+        "output_shape": "(2,28,28,1)",
+        "bytes": 463228,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/filtered_experiment/models/vae_encoder.keras",
+        "output_shape": "3x(2,16)",
+        "bytes": 1731005,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/models/baseline_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739937,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/models/filtered_augmented_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739951,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/models/vae_decoder.keras",
+        "output_shape": "(2,28,28,1)",
+        "bytes": 463228,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/filtered_experiment/smoke_test/models/vae_encoder.keras",
+        "output_shape": "3x(2,16)",
+        "bytes": 1731005,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/results/baseline_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739937,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/results/vae_augmented_cnn.keras",
+        "output_shape": "(2,10)",
+        "bytes": 2739943,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/results/vae_decoder.keras",
+        "output_shape": "(2,28,28,1)",
+        "bytes": 463368,
+        "status": "OK"
+      },
+      {
+        "path": "outputs/results/vae_encoder.keras",
+        "output_shape": "3x(2,16)",
+        "bytes": 1731204,
+        "status": "OK"
+      }
+    ]
+  },
+  "baseline_manifest_check": {
+    "total_hashed": 189,
+    "matched_unchanged": 188,
+    "missing": [],
+    "modified": [
+      ".gitignore"
+    ],
+    "expected_modified": [
+      ".gitignore"
+    ]
+  }
+}

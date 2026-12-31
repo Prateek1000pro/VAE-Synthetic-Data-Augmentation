@@ -1,0 +1,91 @@
+{
+    "total_candidates": 5000,
+    "total_accepted": 3985,
+    "total_rejected": 1015,
+    "retention_rate_pct": 79.7,
+    "rejection_rate_pct": 20.3,
+    "confidence_threshold": 0.8,
+    "per_class": {
+        "0": {
+            "digit": 0,
+            "candidates": 500,
+            "accepted": 434,
+            "rejected": 66,
+            "retention_rate_pct": 86.8,
+            "mean_assigned_confidence": 0.8829
+        },
+        "1": {
+            "digit": 1,
+            "candidates": 500,
+            "accepted": 423,
+            "rejected": 77,
+            "retention_rate_pct": 84.6,
+            "mean_assigned_confidence": 0.8722
+        },
+        "2": {
+            "digit": 2,
+            "candidates": 500,
+            "accepted": 401,
+            "rejected": 99,
+            "retention_rate_pct": 80.2,
+            "mean_assigned_confidence": 0.8486
+        },
+        "3": {
+            "digit": 3,
+            "candidates": 500,
+            "accepted": 374,
+            "rejected": 126,
+            "retention_rate_pct": 74.8,
+            "mean_assigned_confidence": 0.7873
+        },
+        "4": {
+            "digit": 4,
+            "candidates": 500,
+            "accepted": 382,
+            "rejected": 118,
+            "retention_rate_pct": 76.4,
+            "mean_assigned_confidence": 0.802
+        },
+        "5": {
+            "digit": 5,
+            "candidates": 500,
+            "accepted": 413,
+            "rejected": 87,
+            "retention_rate_pct": 82.6,
+            "mean_assigned_confidence": 0.8607
+        },
+        "6": {
+            "digit": 6,
+            "candidates": 500,
+            "accepted": 427,
+            "rejected": 73,
+            "retention_rate_pct": 85.4,
+            "mean_assigned_confidence": 0.8796
+        },
+        "7": {
+            "digit": 7,
+            "candidates": 500,
+            "accepted": 421,
+            "rejected": 79,
+            "retention_rate_pct": 84.2,
+            "mean_assigned_confidence": 0.8667
+        },
+        "8": {
+            "digit": 8,
+            "candidates": 500,
+            "accepted": 337,
+            "rejected": 163,
+            "retention_rate_pct": 67.4,
+            "mean_assigned_confidence": 0.7282
+        },
+        "9": {
+            "digit": 9,
+            "candidates": 500,
+            "accepted": 373,
+            "rejected": 127,
+            "retention_rate_pct": 74.6,
+            "mean_assigned_confidence": 0.7867
+        }
+    },
+    "disclaimer": "Notice: The baseline CNN filter is only a proxy for label consistency and does not represent ground-truth verification. It may reject valid but unusual handwritten digits."
+}

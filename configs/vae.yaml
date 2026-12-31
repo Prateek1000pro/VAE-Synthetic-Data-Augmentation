@@ -1,0 +1,22 @@
+# VAE architecture, training, and sampling configuration
+vae:
+  latent_dim: 16
+  beta: 1.0
+  epochs: 10
+  batch_size: 128
+  learning_rate: 0.001
+  shuffle: true
+
+sampling:
+  synthetic_per_class: 500
+  total_synthetic_samples: 5000
+  noise_mean: 0.0
+  noise_stddev: 0.5
+  use_full_pool: true
+  legacy_pool_cap_per_class: 500
+  interpolation_steps: 10
+
+filtering:
+  confidence_threshold: 0.80
+  require_label_match: true
+  balance_per_class: false

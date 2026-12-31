@@ -1,0 +1,137 @@
+{
+    "baseline_metrics": {
+        "accuracy": 0.9893,
+        "accuracy_pct": 98.92999999999999,
+        "macro_precision_pct": 98.91947741734836,
+        "macro_recall_pct": 98.93271388830061,
+        "macro_f1_pct": 98.92400592588999,
+        "classification_report": "              precision    recall  f1-score   support\n\n           0     0.9859    0.9969    0.9914       980\n           1     0.9956    0.9912    0.9934      1135\n           2     0.9941    0.9855    0.9898      1032\n           3     0.9940    0.9851    0.9896      1010\n           4     0.9939    0.9888    0.9913       982\n           5     0.9811    0.9910    0.9861       892\n           6     0.9968    0.9896    0.9932       958\n           7     0.9798    0.9922    0.9860      1028\n           8     0.9797    0.9908    0.9852       974\n           9     0.9910    0.9822    0.9866      1009\n\n    accuracy                         0.9893     10000\n   macro avg     0.9892    0.9893    0.9892     10000\nweighted avg     0.9894    0.9893    0.9893     10000\n"
+    },
+    "filtered_augmented_metrics": {
+        "accuracy": 0.9893,
+        "accuracy_pct": 98.92999999999999,
+        "macro_precision_pct": 98.93642434117857,
+        "macro_recall_pct": 98.91621655778678,
+        "macro_f1_pct": 98.92352781437114,
+        "classification_report": "              precision    recall  f1-score   support\n\n           0     0.9909    0.9969    0.9939       980\n           1     0.9964    0.9877    0.9920      1135\n           2     0.9913    0.9932    0.9923      1032\n           3     0.9739    0.9960    0.9848      1010\n           4     0.9949    0.9898    0.9923       982\n           5     0.9932    0.9776    0.9853       892\n           6     0.9979    0.9843    0.9911       958\n           7     0.9874    0.9903    0.9888      1028\n           8     0.9836    0.9867    0.9851       974\n           9     0.9842    0.9891    0.9867      1009\n\n    accuracy                         0.9893     10000\n   macro avg     0.9894    0.9892    0.9892     10000\nweighted avg     0.9894    0.9893    0.9893     10000\n"
+    },
+    "mcnemar_result": {
+        "contingency_table": [
+            [
+                9845,
+                48
+            ],
+            [
+                48,
+                59
+            ]
+        ],
+        "breakdown": {
+            "both_correct": 9845,
+            "baseline_only": 48,
+            "augmented_only": 48,
+            "both_wrong": 59
+        },
+        "statistic": 48.0,
+        "pvalue": 1.0,
+        "alpha": 0.05,
+        "is_significant": false,
+        "exact": true,
+        "engine": "statsmodels"
+    },
+    "deltas": {
+        "accuracy_difference_pp": 0.0,
+        "macro_f1_difference_pp": -0.0004781115188450258
+    },
+    "filtering_summary": {
+        "total_candidates": 5000,
+        "total_accepted": 3985,
+        "total_rejected": 1015,
+        "retention_rate_pct": 79.7,
+        "rejection_rate_pct": 20.3,
+        "confidence_threshold": 0.8,
+        "per_class": {
+            "0": {
+                "digit": 0,
+                "candidates": 500,
+                "accepted": 434,
+                "rejected": 66,
+                "retention_rate_pct": 86.8,
+                "mean_assigned_confidence": 0.8829
+            },
+            "1": {
+                "digit": 1,
+                "candidates": 500,
+                "accepted": 423,
+                "rejected": 77,
+                "retention_rate_pct": 84.6,
+                "mean_assigned_confidence": 0.8722
+            },
+            "2": {
+                "digit": 2,
+                "candidates": 500,
+                "accepted": 401,
+                "rejected": 99,
+                "retention_rate_pct": 80.2,
+                "mean_assigned_confidence": 0.8486
+            },
+            "3": {
+                "digit": 3,
+                "candidates": 500,
+                "accepted": 374,
+                "rejected": 126,
+                "retention_rate_pct": 74.8,
+                "mean_assigned_confidence": 0.7873
+            },
+            "4": {
+                "digit": 4,
+                "candidates": 500,
+                "accepted": 382,
+                "rejected": 118,
+                "retention_rate_pct": 76.4,
+                "mean_assigned_confidence": 0.802
+            },
+            "5": {
+                "digit": 5,
+                "candidates": 500,
+                "accepted": 413,
+                "rejected": 87,
+                "retention_rate_pct": 82.6,
+                "mean_assigned_confidence": 0.8607
+            },
+            "6": {
+                "digit": 6,
+                "candidates": 500,
+                "accepted": 427,
+                "rejected": 73,
+                "retention_rate_pct": 85.4,
+                "mean_assigned_confidence": 0.8796
+            },
+            "7": {
+                "digit": 7,
+                "candidates": 500,
+                "accepted": 421,
+                "rejected": 79,
+                "retention_rate_pct": 84.2,
+                "mean_assigned_confidence": 0.8667
+            },
+            "8": {
+                "digit": 8,
+                "candidates": 500,
+                "accepted": 337,
+                "rejected": 163,
+                "retention_rate_pct": 67.4,
+                "mean_assigned_confidence": 0.7282
+            },
+            "9": {
+                "digit": 9,
+                "candidates": 500,
+                "accepted": 373,
+                "rejected": 127,
+                "retention_rate_pct": 74.6,
+                "mean_assigned_confidence": 0.7867
+            }
+        },
+        "disclaimer": "Notice: The baseline CNN filter is only a proxy for label consistency and does not represent ground-truth verification. It may reject valid but unusual handwritten digits."
+    }
+}

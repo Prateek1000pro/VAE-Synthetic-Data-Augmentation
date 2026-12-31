@@ -1,0 +1,261 @@
+{
+    "total_samples": 1000,
+    "samples_per_class": 100,
+    "overall_agreement_pct": 86.5,
+    "per_class_agreement": {
+        "0": {
+            "agreed": 96,
+            "total": 100,
+            "agreement_pct": 96.0
+        },
+        "1": {
+            "agreed": 93,
+            "total": 100,
+            "agreement_pct": 93.0
+        },
+        "2": {
+            "agreed": 87,
+            "total": 100,
+            "agreement_pct": 87.0
+        },
+        "3": {
+            "agreed": 92,
+            "total": 100,
+            "agreement_pct": 92.0
+        },
+        "4": {
+            "agreed": 85,
+            "total": 100,
+            "agreement_pct": 85.0
+        },
+        "5": {
+            "agreed": 79,
+            "total": 100,
+            "agreement_pct": 79.0
+        },
+        "6": {
+            "agreed": 92,
+            "total": 100,
+            "agreement_pct": 92.0
+        },
+        "7": {
+            "agreed": 89,
+            "total": 100,
+            "agreement_pct": 89.0
+        },
+        "8": {
+            "agreed": 69,
+            "total": 100,
+            "agreement_pct": 69.0
+        },
+        "9": {
+            "agreed": 83,
+            "total": 100,
+            "agreement_pct": 83.0
+        }
+    },
+    "confusion_matrix": [
+        [
+            96,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            0
+        ],
+        [
+            0,
+            93,
+            2,
+            0,
+            0,
+            0,
+            2,
+            2,
+            1,
+            0
+        ],
+        [
+            1,
+            1,
+            87,
+            4,
+            1,
+            0,
+            1,
+            2,
+            3,
+            0
+        ],
+        [
+            0,
+            0,
+            2,
+            92,
+            1,
+            3,
+            0,
+            0,
+            2,
+            0
+        ],
+        [
+            0,
+            1,
+            1,
+            0,
+            85,
+            2,
+            0,
+            2,
+            0,
+            9
+        ],
+        [
+            3,
+            0,
+            0,
+            8,
+            1,
+            79,
+            3,
+            0,
+            3,
+            3
+        ],
+        [
+            3,
+            2,
+            0,
+            0,
+            2,
+            0,
+            92,
+            0,
+            0,
+            1
+        ],
+        [
+            1,
+            1,
+            2,
+            1,
+            0,
+            0,
+            0,
+            89,
+            1,
+            5
+        ],
+        [
+            4,
+            0,
+            8,
+            10,
+            0,
+            5,
+            3,
+            1,
+            69,
+            0
+        ],
+        [
+            0,
+            0,
+            0,
+            4,
+            5,
+            1,
+            0,
+            6,
+            1,
+            83
+        ]
+    ],
+    "classification_report_dict": {
+        "0": {
+            "precision": 0.8888888888888888,
+            "recall": 0.96,
+            "f1-score": 0.9230769230769231,
+            "support": 100.0
+        },
+        "1": {
+            "precision": 0.9489795918367347,
+            "recall": 0.93,
+            "f1-score": 0.9393939393939394,
+            "support": 100.0
+        },
+        "2": {
+            "precision": 0.8529411764705882,
+            "recall": 0.87,
+            "f1-score": 0.8613861386138614,
+            "support": 100.0
+        },
+        "3": {
+            "precision": 0.773109243697479,
+            "recall": 0.92,
+            "f1-score": 0.8401826484018264,
+            "support": 100.0
+        },
+        "4": {
+            "precision": 0.8854166666666666,
+            "recall": 0.85,
+            "f1-score": 0.8673469387755102,
+            "support": 100.0
+        },
+        "5": {
+            "precision": 0.8777777777777778,
+            "recall": 0.79,
+            "f1-score": 0.8315789473684211,
+            "support": 100.0
+        },
+        "6": {
+            "precision": 0.9019607843137255,
+            "recall": 0.92,
+            "f1-score": 0.9108910891089109,
+            "support": 100.0
+        },
+        "7": {
+            "precision": 0.8640776699029126,
+            "recall": 0.89,
+            "f1-score": 0.8768472906403941,
+            "support": 100.0
+        },
+        "8": {
+            "precision": 0.8518518518518519,
+            "recall": 0.69,
+            "f1-score": 0.7624309392265194,
+            "support": 100.0
+        },
+        "9": {
+            "precision": 0.8217821782178217,
+            "recall": 0.83,
+            "f1-score": 0.8258706467661692,
+            "support": 100.0
+        },
+        "accuracy": 0.865,
+        "macro avg": {
+            "precision": 0.8666785829624448,
+            "recall": 0.865,
+            "f1-score": 0.8639005501372475,
+            "support": 1000.0
+        },
+        "weighted avg": {
+            "precision": 0.8666785829624447,
+            "recall": 0.865,
+            "f1-score": 0.8639005501372476,
+            "support": 1000.0
+        }
+    },
+    "sampling_configuration": {
+        "latent_dimension": 16,
+        "input_real_samples_per_class": 500,
+        "gaussian_noise_mean": 0.0,
+        "gaussian_noise_stddev": 0.5,
+        "base_random_seed": 42
+    }
+}

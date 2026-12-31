@@ -1,0 +1,25 @@
+# Base configuration for VAE-Based Synthetic Data Augmentation Platform
+dataset:
+  name: mnist
+  image_shape: [28, 28, 1]
+  num_classes: 10
+  num_train_samples: 60000
+  num_test_samples: 10000
+  val_size: 6000
+  stratified: true
+
+reproducibility:
+  random_seed: 42
+  enable_op_determinism: true
+  disable_onednn_opts: false
+
+paths:
+  legacy_outputs_dir: outputs
+  registry_dir: registry
+  runs_dir: runs
+  analyses_dir: registry/analyses
+
+statistics:
+  mcnemar_exact: true
+  significance_alpha: 0.05
+  bootstrap_samples: 2000
