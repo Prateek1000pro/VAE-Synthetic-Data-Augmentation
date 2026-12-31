@@ -13,8 +13,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: Install package and dev dependencies
-        run: pip install -e ".[dev]"
+          python-version: "3.11.9"
+          cache: "pip"
+      - name: Install pinned dependencies and package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-pinned.txt
+          pip install -e . --no-deps
+      - name: Verify dependency consistency
+        run: pip check
+      - name: Platform import smoke check
+        run: |
+          python -c "import vae_aug, streamlit, plotly, umap, tensorflow, keras, pandas, scipy, sklearn, statsmodels; print('All core & UI imports succeeded')"
       - name: Run pytest suite
-        run: pytest
+        run: pytest -v

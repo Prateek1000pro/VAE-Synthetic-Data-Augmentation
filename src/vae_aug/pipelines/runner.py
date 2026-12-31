@@ -39,14 +39,18 @@ from vae_aug.generation.filtering import apply_filter_metadata, score_candidates
 from vae_aug.generation.sampler import generate_class_conditioned_samples
 from vae_aug.models.cnn import build_best_val_callbacks, build_cnn
 from vae_aug.models.vae import build_vae
+from vae_aug.logging_utils import get_logger
 from vae_aug.registry.manager import (
+    CrossProcessLock,
     create_new_run_dir,
     sha256_file,
+    validate_run_prefix,
     write_json_atomic,
     write_registry_index,
 )
 from vae_aug.reproducibility import get_environment_snapshot, set_deterministic_seed
 
+_LOGGER = get_logger("pipelines.runner")
 SUPPORTED_VARIANTS = ("A", "B", "C", "D", "E")
 MANIFEST_SCHEMA_VERSION = "1.2"
 
@@ -179,9 +183,16 @@ def _write_failure_manifest_safe(
     }
     try:
         _write_json_atomic(run_dir / "failed_manifest.json", payload)
-    except Exception:
-        # Never mask the original exception if failure-manifest persistence fails
-        pass
+        _LOGGER.warning("Recorded %s manifest for run %s (%s: %s)", status, run_dir.name, type(exc).__name__, exc)
+    except Exception as persist_exc:
+        # Never mask the original exception, but record the persistence failure visibly
+        _LOGGER.exception(
+            "Failed to persist %s manifest for run %s (%s: %s)",
+            status,
+            run_dir.name,
+            type(persist_exc).__name__,
+            persist_exc,
+        )
 
 
 def _validate_run_inputs(
@@ -264,6 +275,7 @@ def run_controlled_experiment(
     batch_size = 64 if smoke_test else cfg.cnn.batch_size
     val_size = 100 if smoke_test else cfg.dataset.val_size
 
+    safe_prefix = validate_run_prefix(run_prefix)
     _validate_run_inputs(
         seed_list=seed_list,
         variant_list=variant_list,
@@ -275,9 +287,62 @@ def run_controlled_experiment(
         conf_thr=conf_thr,
     )
 
-    run_dir = create_new_run_dir(target_runs_dir, prefix=f"{run_prefix}_smoke" if smoke_test else run_prefix)
+    # Outer cross-process lock (strict order: .training.lock -> .index.lock)
+    training_lock = CrossProcessLock(target_runs_dir / ".training.lock", timeout_seconds=0.0)
+    with training_lock:
+        return _execute_locked_experiment(
+            cfg=cfg,
+            target_runs_dir=target_runs_dir,
+            safe_prefix=safe_prefix,
+            seed_list=seed_list,
+            variant_list=variant_list,
+            smoke_test=smoke_test,
+            do_step_matched=do_step_matched,
+            do_best_ckpt=do_best_ckpt,
+            do_full_pool=do_full_pool,
+            do_balance=do_balance,
+            conf_thr=conf_thr,
+            vae_epochs=vae_epochs,
+            cnn_epochs=cnn_epochs,
+            syn_per_class=syn_per_class,
+            batch_size=batch_size,
+            val_size=val_size,
+            auto_index=auto_index,
+            progress_cb=progress_cb,
+        )
+
+
+def _execute_locked_experiment(
+    *,
+    cfg: PlatformConfig,
+    target_runs_dir: Path,
+    safe_prefix: str,
+    seed_list: List[int],
+    variant_list: List[str],
+    smoke_test: bool,
+    do_step_matched: bool,
+    do_best_ckpt: bool,
+    do_full_pool: bool,
+    do_balance: bool,
+    conf_thr: float,
+    vae_epochs: int,
+    cnn_epochs: int,
+    syn_per_class: int,
+    batch_size: int,
+    val_size: int,
+    auto_index: bool,
+    progress_cb: Optional[Callable[[str, float], None]],
+) -> Dict[str, Any]:
+    run_dir = create_new_run_dir(target_runs_dir, prefix=safe_prefix, is_smoke=smoke_test)
     if (run_dir / "manifest.json").exists():
         raise FileExistsError(f"Completed manifest already exists and will not be overwritten: {run_dir / 'manifest.json'}")
+    _LOGGER.info(
+        "Starting run %s (smoke=%s, seeds=%s, variants=%s)",
+        run_dir.name,
+        smoke_test,
+        seed_list,
+        variant_list,
+    )
 
     def _notify(msg: str, pct: float):
         if progress_cb:
@@ -730,12 +795,19 @@ def run_controlled_experiment(
             write_registry_index(repo_root=cfg.paths.repo_root)
         except Exception as idx_exc:
             index_error = f"{type(idx_exc).__name__}: {idx_exc}"
+            _LOGGER.warning("Post-completion registry indexing failed for %s: %s", run_dir.name, index_error)
 
     try:
         _notify("Complete!", 1.0)
-    except Exception:
-        pass
+    except Exception as notify_exc:
+        _LOGGER.warning(
+            "Completion progress callback failed for %s (%s: %s)",
+            run_dir.name,
+            type(notify_exc).__name__,
+            notify_exc,
+        )
 
+    _LOGGER.info("Completed run %s (schema=%s)", run_dir.name, MANIFEST_SCHEMA_VERSION)
     result: Dict[str, Any] = {"run_dir": run_dir, "manifest": manifest, "summary_df": summary_df}
     if index_error is not None:
         result["index_error"] = index_error

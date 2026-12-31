@@ -188,4 +188,5 @@ def load_legacy_keras_model(path: str):
         path,
         custom_objects={"Sampling": legacy_vae.Sampling},
         compile=False,
+        safe_mode=True,
     )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import streamlit as st
 
@@ -101,7 +102,7 @@ if mode.startswith("Class-Conditioned"):
 
     action_l, action_r = st.columns([1.4, 3.6])
     force_regen = action_l.button("Regenerate Samples", type="primary")
-    action_r.markdown(f'<div style="padding-top:0.55rem;"><span class="vl-mono-pill">fingerprint: {fp}</span></div>', unsafe_allow_html=True)
+    action_r.markdown(f'<div style="padding-top:0.55rem;"><span class="vl-mono-pill">fingerprint: {html.escape(fp)}</span></div>', unsafe_allow_html=True)
 
     # Regenerate whenever ANY parameter fingerprint changes (eliminates stale state!)
     if force_regen or st.session_state.get("gen_fingerprint") != fp:
@@ -170,7 +171,7 @@ else:
 
     action_l, action_r = st.columns([1.4, 3.6])
     force_prior = action_l.button("Regenerate Prior Samples", type="primary")
-    action_r.markdown(f'<div style="padding-top:0.55rem;"><span class="vl-mono-pill">fingerprint: {fp}</span></div>', unsafe_allow_html=True)
+    action_r.markdown(f'<div style="padding-top:0.55rem;"><span class="vl-mono-pill">fingerprint: {html.escape(fp)}</span></div>', unsafe_allow_html=True)
 
     if force_prior or st.session_state.get("prior_fingerprint") != fp:
         imgs, latents = sample_from_prior(decoder, num_samples=n_samples, latent_dim=latent_dim, stddev=prior_std, seed=seed)

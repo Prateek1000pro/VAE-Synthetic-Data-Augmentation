@@ -14,8 +14,10 @@ sys.path.insert(0, str(ROOT))
 from vae_aug.config import load_platform_config  # noqa: E402
 from vae_aug.pipelines.runner import run_controlled_experiment  # noqa: E402
 from vae_aug.registry.manager import (  # noqa: E402
+    LockAcquisitionError,
     load_registry_index,
     resolve_run_split_config,
+    validate_run_prefix,
     write_registry_index,
 )
 
@@ -105,22 +107,27 @@ def main(
         return 0
     if args.command == "run":
         try:
+            safe_prefix = validate_run_prefix(args.prefix)
             cfg = load_platform_config(configs_dir=configs_dir) if configs_dir is not None else load_platform_config()
         except Exception as exc:
             print(f"Configuration error: {type(exc).__name__}: {exc}", file=sys.stderr)
             return 2
-        res = run_controlled_experiment(
-            cfg=cfg,
-            seeds=args.seeds,
-            variants=args.variants,
-            run_prefix=args.prefix,
-            smoke_test=args.smoke_test,
-            step_matched=args.step_matched,
-            use_best_val_checkpoint=args.best_val_ckpt,
-            use_full_pool=not args.legacy_pool_cap,
-            balance_per_class=args.balance_filter,
-            confidence_threshold=args.threshold,
-        )
+        try:
+            res = run_controlled_experiment(
+                cfg=cfg,
+                seeds=args.seeds,
+                variants=args.variants,
+                run_prefix=safe_prefix,
+                smoke_test=args.smoke_test,
+                step_matched=args.step_matched,
+                use_best_val_checkpoint=args.best_val_ckpt,
+                use_full_pool=not args.legacy_pool_cap,
+                balance_per_class=args.balance_filter,
+                confidence_threshold=args.threshold,
+            )
+        except LockAcquisitionError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 3
         print(res["summary_df"].to_string(index=False))
         print(f"\nSaved isolated run under: {res['run_dir']}")
         write_registry_index(repo_root=repo_root)

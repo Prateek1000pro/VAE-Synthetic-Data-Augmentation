@@ -4,12 +4,31 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
+import os
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 import yaml
 
 
 VALID_FILL_MODES = ("constant", "reflect", "wrap", "nearest")
+
+
+def resolve_safe_keras_home() -> Path:
+    """Returns explicit ``KERAS_HOME`` if set, else a per-user cache directory.
+
+    Avoids predictable shared temp directories (e.g., ``/tmp/keras_home_vae_aug``)
+    that risk collisions or symlink attacks on multi-user systems.
+    """
+    explicit = os.environ.get("KERAS_HOME", "").strip()
+    if explicit:
+        return Path(explicit).expanduser()
+    if os.name == "nt":
+        local_app_data = os.environ.get("LOCALAPPDATA", "").strip()
+        base = Path(local_app_data) if local_app_data else (Path.home() / ".cache")
+        return base / "vae_aug" / "keras"
+    xdg_cache = os.environ.get("XDG_CACHE_HOME", "").strip()
+    base = Path(xdg_cache).expanduser() if xdg_cache else (Path.home() / ".cache")
+    return base / "vae_aug" / "keras"
 
 
 def _check_finite(name: str, value: float) -> float:

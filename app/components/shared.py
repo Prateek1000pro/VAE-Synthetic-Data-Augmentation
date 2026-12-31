@@ -20,7 +20,9 @@ for p in (str(REPO_ROOT / "src"), str(REPO_ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-os.environ.setdefault("KERAS_HOME", str(Path(tempfile.gettempdir()) / "keras_home_vae_aug"))
+from vae_aug.config import resolve_safe_keras_home  # noqa: E402
+
+os.environ.setdefault("KERAS_HOME", str(resolve_safe_keras_home()))
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
 from components.theme import (  # noqa: E402

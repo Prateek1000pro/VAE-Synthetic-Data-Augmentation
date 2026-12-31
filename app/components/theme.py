@@ -3,8 +3,28 @@
 from __future__ import annotations
 
 import html
+import re
 from typing import Iterable, Mapping, Sequence
 import streamlit as st
+
+from vae_aug.logging_utils import get_logger
+
+_LOGGER = get_logger("app.theme")
+_SAFE_CSS_COLOR_RE = re.compile(
+    r"^(?:#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}"
+    r"|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)"
+    r"|rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(?:0|1|0?\.\d+)\s*\))$"
+)
+
+
+def _sanitize_css_color(value: object, fallback: str) -> str:
+    """Allows only safe hex or rgb()/rgba() CSS colors to prevent CSS injection."""
+    if isinstance(value, str):
+        candidate = value.strip()
+        if _SAFE_CSS_COLOR_RE.fullmatch(candidate):
+            return candidate
+    _LOGGER.warning("Rejected unsafe CSS color value %r; using fallback %s", value, fallback)
+    return fallback
 
 # Design Tokens (deep plum/obsidian + vibrant violet-to-cyan gradients)
 BG_BASE = "#0C071A"
@@ -865,8 +885,8 @@ def render_activity_feed(items: Iterable[Mapping[str, str]]) -> None:
     rows = []
     for item in items:
         icon = html.escape(item.get("icon", "◈"))
-        bg = item.get("bg", "rgba(139, 92, 246, 0.22)")
-        fg = item.get("fg", "#C4B5FD")
+        bg = _sanitize_css_color(item.get("bg"), "rgba(139, 92, 246, 0.22)")
+        fg = _sanitize_css_color(item.get("fg"), "#C4B5FD")
         title = html.escape(item.get("title", ""))
         sub = html.escape(item.get("sub", ""))
         tag = html.escape(item.get("tag", ""))

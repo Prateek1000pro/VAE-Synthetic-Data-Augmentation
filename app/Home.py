@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import pandas as pd
 import streamlit as st
 
@@ -43,7 +44,7 @@ if exp_b and exp_b.get("summary_rows"):
         "label": "Peak Test Accuracy",
         "value": f"{best['Test Accuracy (%)']:.2f}%",
         "delta": f"Variant {best['Variant']}",
-        "sub": "Experiment B · 5-way controlled suite",
+        "sub": "Exp B · NS vs A (Holm p = 1.0000)",
         "tone": "violet",
         "spark": accs,
     })
@@ -194,7 +195,11 @@ for r in runs:
     with st.container(border=True):
         top_l, top_r = st.columns([3.2, 1.8])
         with top_l:
-            st.markdown(f"**{r['display_name']}**  <span class='vl-mono-pill'>{r['run_id']}</span>", unsafe_allow_html=True)
+            st.markdown(
+                f"<strong>{html.escape(str(r.get('display_name', '')))}</strong>  "
+                f"<span class='vl-mono-pill'>{html.escape(str(r.get('run_id', '')))}</span>",
+                unsafe_allow_html=True,
+            )
             st.caption(f"Source: `{r['source_dir']}`  ·  Split: {r.get('split', 'custom')}")
         with top_r:
             st.markdown('<div style="text-align:right;">', unsafe_allow_html=True)

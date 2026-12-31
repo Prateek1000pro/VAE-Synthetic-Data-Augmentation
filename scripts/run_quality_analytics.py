@@ -8,17 +8,18 @@ from __future__ import annotations
 import json
 import os
 import sys
-import tempfile
 from pathlib import Path
 import numpy as np
-
-# Ensure Keras can operate cleanly even in sandboxed environments
-os.environ.setdefault("KERAS_HOME", str(Path(tempfile.gettempdir()) / "keras_home_vae_aug"))
-os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
+
+from vae_aug.config import resolve_safe_keras_home  # noqa: E402
+
+# Ensure Keras uses a safe per-user cache directory unless KERAS_HOME is explicitly configured
+os.environ.setdefault("KERAS_HOME", str(resolve_safe_keras_home()))
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
 from vae_aug.data.dataset import create_stratified_splits, load_mnist_normalized  # noqa: E402
 from vae_aug.evaluation.generative import (  # noqa: E402

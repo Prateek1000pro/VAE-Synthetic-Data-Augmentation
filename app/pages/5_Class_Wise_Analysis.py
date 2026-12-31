@@ -80,23 +80,26 @@ with tab2:
         for v_key, data in mv.items():
             for d_str, pm in data.get("per_class", {}).items():
                 rows.append({"Variant": f"Variant {v_key}", "Digit": d_str, "F1 (%)": pm["f1_pct"], "Precision (%)": pm["precision_pct"], "Recall (%)": pm["recall_pct"]})
-        df_cls = pd.DataFrame(rows)
-        metric_col = st.selectbox("Select metric", ["F1 (%)", "Precision (%)", "Recall (%)"])
-        fig = px.bar(
-            df_cls,
-            x="Digit",
-            y=metric_col,
-            color="Variant",
-            barmode="group",
-            color_discrete_sequence=PALETTE,
-            title=f"Per-Class {metric_col} — {selected_run['run_id']}",
-        )
-        y_min = max(0.0, float(np.floor(df_cls[metric_col].min() - 1.0)))
-        fig.update_layout(yaxis_range=[y_min, 100.2])
-        with st.container(border=True):
-            st.plotly_chart(apply_vaelab_theme(fig, height=430), width="stretch")
-        render_section_header("Per-Class Metric Matrix", f"Exact {metric_col} by digit across variants")
-        st.dataframe(df_cls.pivot(index="Digit", columns="Variant", values=metric_col).round(2), width="stretch")
+        if not rows:
+            render_callout("Selected run does not contain per-class metric entries.", tone="info")
+        else:
+            df_cls = pd.DataFrame(rows)
+            metric_col = st.selectbox("Select metric", ["F1 (%)", "Precision (%)", "Recall (%)"])
+            fig = px.bar(
+                df_cls,
+                x="Digit",
+                y=metric_col,
+                color="Variant",
+                barmode="group",
+                color_discrete_sequence=PALETTE,
+                title=f"Per-Class {metric_col} — {selected_run['run_id']}",
+            )
+            y_min = max(0.0, float(np.floor(df_cls[metric_col].min() - 1.0)))
+            fig.update_layout(yaxis_range=[y_min, 100.2])
+            with st.container(border=True):
+                st.plotly_chart(apply_vaelab_theme(fig, height=430), width="stretch")
+            render_section_header("Per-Class Metric Matrix", f"Exact {metric_col} by digit across variants")
+            st.dataframe(df_cls.pivot(index="Digit", columns="Variant", values=metric_col).round(2), width="stretch")
     else:
         render_callout("Selected run does not include per-class variant metrics.", tone="info")
 

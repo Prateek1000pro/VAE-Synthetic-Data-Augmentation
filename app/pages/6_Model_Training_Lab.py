@@ -9,7 +9,7 @@ from components.shared import get_registry, init_page
 from components.theme import render_callout, render_page_header, render_section_header
 from vae_aug.config import load_platform_config
 from vae_aug.pipelines.runner import run_controlled_experiment
-from vae_aug.registry.manager import write_registry_index
+from vae_aug.registry.manager import LockAcquisitionError, validate_run_prefix, write_registry_index
 
 
 def parse_and_validate_seeds(seeds_str: str) -> List[int]:
@@ -148,10 +148,12 @@ if submitted:
         render_callout("Select at least one variant (A–E) to train.", tone="danger", title="Invalid Selection")
     else:
         try:
+            safe_prefix = validate_run_prefix(run_prefix.strip() or "lab_exp")
             seeds = parse_and_validate_seeds(seeds_str)
-        except ValueError as seed_exc:
-            st.session_state["last_training_error"] = {"status": "INVALID_INPUT", "message": str(seed_exc)}
-            render_callout(str(seed_exc), tone="danger", title="Invalid Seeds")
+        except ValueError as input_exc:
+            st.session_state["last_training_error"] = {"status": "INVALID_INPUT", "message": str(input_exc)}
+            err_title = "Invalid Run Prefix" if "prefix" in str(input_exc).lower() else "Invalid Seeds"
+            render_callout(str(input_exc), tone="danger", title=err_title)
             st.stop()
 
         progress = st.progress(0.0, text="Initializing isolated run...")
@@ -165,7 +167,7 @@ if submitted:
                 cfg=cfg,
                 seeds=seeds,
                 variants=variants,
-                run_prefix=run_prefix.strip() or "lab_exp",
+                run_prefix=safe_prefix,
                 smoke_test=smoke_test,
                 step_matched=step_matched,
                 use_best_val_checkpoint=best_val_ckpt,
@@ -178,6 +180,7 @@ if submitted:
                 progress_cb=_cb,
             )
             get_registry.clear()
+            schema_ver = res["manifest"].get("schema_version", "unknown")
             st.session_state["last_training_result"] = {
                 "status": res["manifest"].get("status", "COMPLETED"),
                 "run_id": res["manifest"].get("run_id", ""),
@@ -186,7 +189,7 @@ if submitted:
             }
             progress.progress(1.0, text="Run COMPLETED")
             render_callout(
-                f"Status: COMPLETED — saved isolated v1.1 manifest and per-seed artifacts to {res['run_dir']}.",
+                f"Status: COMPLETED — saved isolated v{schema_ver} manifest and per-seed artifacts to {res['run_dir']}.",
                 tone="success",
                 title="Training Complete",
             )
@@ -197,6 +200,18 @@ if submitted:
                     title="Registry Index Warning",
                 )
             st.dataframe(res["summary_df"], width="stretch", hide_index=True)
+        except LockAcquisitionError as lock_exc:
+            st.session_state["last_training_error"] = {
+                "status": "LOCKED",
+                "type": type(lock_exc).__name__,
+                "message": str(lock_exc),
+            }
+            progress.progress(0.0, text="Another run is active")
+            render_callout(
+                "Another training run is currently holding the cross-process lock. Wait for it to finish before launching a new run.",
+                tone="warning",
+                title="Training Already Active",
+            )
         except Exception as exc:
             st.session_state["last_training_error"] = {
                 "status": "FAILED",

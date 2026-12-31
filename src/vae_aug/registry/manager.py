@@ -7,12 +7,16 @@ import json
 import os
 import re
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Tuple
 import pandas as pd
 
 from vae_aug.config import REPO_ROOT
+from vae_aug.logging_utils import get_logger
+
+_LOGGER = get_logger("registry.manager")
 
 # Explicitly approved modifications relative to the immutable Phase 0 baseline manifest.
 # These files are STILL hashed and verified (missing files or other changes still fail).
@@ -24,6 +28,125 @@ APPROVED_BASELINE_MODIFICATIONS: Dict[str, str] = {
 _DISALLOWED_RUN_STATUSES = {"FAILED", "INTERRUPTED", "RUNNING", "PENDING", "INCOMPLETE"}
 _DISALLOWED_RUN_BADGES = {"FAILED_RUN", "INTERRUPTED_RUN"}
 _WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
+_RUN_PREFIX_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$")
+
+
+class LockAcquisitionError(TimeoutError):
+    """Raised when a cross-process lock cannot be acquired within the requested timeout."""
+
+
+class CrossProcessLock:
+    """OS-backed advisory file lock (``msvcrt.locking`` on Windows, ``fcntl.flock`` on POSIX).
+
+    Lock files are intentionally NEVER unlinked on release so two processes can never race
+    on deleting/recreating an active lock inode. The OS kernel automatically releases the
+    lock if the holding process terminates or crashes, providing safe stale-lock recovery.
+
+    Strict lock ordering across the platform (deadlock prevention):
+        1. ``runs/.training.lock`` (outer)
+        2. ``registry/.index.lock`` (inner)
+    """
+
+    def __init__(self, lock_path: Path, timeout_seconds: float = 10.0, poll_interval: float = 0.05):
+        if timeout_seconds < 0.0:
+            raise ValueError(f"timeout_seconds must be >= 0, got {timeout_seconds}.")
+        if poll_interval <= 0.0:
+            raise ValueError(f"poll_interval must be > 0, got {poll_interval}.")
+        self.lock_path = Path(lock_path)
+        self.timeout_seconds = float(timeout_seconds)
+        self.poll_interval = float(poll_interval)
+        self._fh: Any = None
+
+    def acquire(self) -> None:
+        self.lock_path.parent.mkdir(parents=True, exist_ok=True)
+        fh = open(self.lock_path, "a+b")
+        try:
+            if os.name == "nt":
+                fh.seek(0, os.SEEK_END)
+                if fh.tell() == 0:
+                    fh.write(b"\x00")
+                    fh.flush()
+            deadline = time.monotonic() + self.timeout_seconds
+            while True:
+                try:
+                    self._try_lock_handle(fh)
+                    self._fh = fh
+                    _LOGGER.debug("Acquired cross-process lock: %s (pid=%s)", self.lock_path, os.getpid())
+                    return
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise LockAcquisitionError(
+                            f"Could not acquire lock '{self.lock_path.name}' within "
+                            f"{self.timeout_seconds:.1f}s (another process is currently active)."
+                        )
+                    time.sleep(self.poll_interval)
+        except Exception:
+            try:
+                fh.close()
+            except OSError:
+                pass
+            raise
+
+    @staticmethod
+    def _try_lock_handle(fh: Any) -> None:
+        if os.name == "nt":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    @staticmethod
+    def _unlock_handle(fh: Any) -> None:
+        if os.name == "nt":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+    def release(self) -> None:
+        fh = self._fh
+        self._fh = None
+        if fh is None:
+            return
+        try:
+            self._unlock_handle(fh)
+            _LOGGER.debug("Released cross-process lock: %s (pid=%s)", self.lock_path, os.getpid())
+        except OSError as exc:
+            _LOGGER.warning("Error releasing cross-process lock %s: %s", self.lock_path, exc)
+        finally:
+            try:
+                fh.close()
+            except OSError:
+                pass
+
+    def __enter__(self) -> "CrossProcessLock":
+        self.acquire()
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.release()
+
+
+def validate_run_prefix(prefix: Any) -> str:
+    """Validates a user-supplied run directory prefix against a strict safe allowlist."""
+    if not isinstance(prefix, str):
+        raise ValueError(f"Run prefix must be a string, got {type(prefix).__name__}.")
+    if "\x00" in prefix:
+        raise ValueError("Run prefix must not contain NUL bytes.")
+    if not prefix or not _RUN_PREFIX_RE.fullmatch(prefix):
+        raise ValueError(
+            f"Invalid run prefix {prefix!r}. Use 1–48 characters starting with a letter or digit, "
+            "containing only letters, digits, underscores (_), or hyphens (-)."
+        )
+    return prefix
 
 
 def write_json_atomic(
@@ -662,10 +785,14 @@ def build_legacy_registry_index(
 def write_registry_index(
     repo_root: Path = REPO_ROOT,
     registry_path: Path | None = None,
+    lock_timeout_seconds: float = 10.0,
 ) -> Path:
     dest = registry_path or (repo_root / "registry" / "index.json")
-    index = build_legacy_registry_index(repo_root=repo_root)
-    write_json_atomic(dest, index)
+    lock_path = dest.parent / f".{dest.stem}.lock"
+    with CrossProcessLock(lock_path, timeout_seconds=lock_timeout_seconds):
+        index = build_legacy_registry_index(repo_root=repo_root)
+        write_json_atomic(dest, index)
+        _LOGGER.info("Registry index updated: %s (%d runs)", dest.name, len(index.get("runs", [])))
     return dest
 
 
@@ -771,15 +898,30 @@ def find_run_candidate_paths(run: Dict[str, Any], repo_root: Path = REPO_ROOT) -
     return None
 
 
-def create_new_run_dir(runs_dir: Path, prefix: str = "run") -> Path:
-    """Allocates an isolated directory strictly beneath runs/ (never touches outputs/)."""
+def create_new_run_dir(runs_dir: Path, prefix: str = "run", *, is_smoke: bool = False) -> Path:
+    """Allocates an isolated directory strictly beneath ``runs_dir`` (never touches ``outputs/``)."""
+    safe_prefix = validate_run_prefix(prefix)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    run_id = f"{prefix}_{stamp}"
-    target = runs_dir / run_id
+    smoke_tag = "_smoke" if is_smoke else ""
+    runs_root = runs_dir.resolve()
+    run_id = f"{safe_prefix}{smoke_tag}_{stamp}"
+    target = (runs_root / run_id).resolve()
+
+    def _assert_contained(candidate: Path) -> None:
+        try:
+            candidate.relative_to(runs_root)
+        except ValueError as exc:
+            raise ValueError(
+                f"Run directory escapes runs root ({runs_root}): {candidate}"
+            ) from exc
+
+    _assert_contained(target)
     counter = 1
     while target.exists():
-        target = runs_dir / f"{run_id}_{counter}"
+        target = (runs_root / f"{run_id}_{counter}").resolve()
+        _assert_contained(target)
         counter += 1
     for sub in ["models", "data", "plots", "results"]:
         (target / sub).mkdir(parents=True, exist_ok=True)
+    _LOGGER.info("Created isolated run directory: %s", target.name)
     return target
