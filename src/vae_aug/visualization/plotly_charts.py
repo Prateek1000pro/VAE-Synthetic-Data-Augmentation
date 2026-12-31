@@ -88,7 +88,16 @@ def make_accuracy_bar_chart(
     accuracies_pct: List[float],
     title: str = "Test Accuracy Comparison",
     error_bars: List[float] | None = None,
+    error_bar_label: str | None = None,
 ) -> go.Figure:
+    err_note = f" ({error_bar_label})" if (error_bars and error_bar_label) else (" (±1 SD)" if error_bars else "")
+    already_labeled = bool(error_bar_label and error_bar_label in title) or ("SD" in title) or ("CI" in title)
+    chart_title = title if (not error_bars or already_labeled) else f"{title}{err_note}"
+    hover_tpl = (
+        f"%{{x}}: %{{y:.2f}}% ± %{{error_y.array:.2f}} ({error_bar_label or '±1 SD'})<extra></extra>"
+        if error_bars
+        else "%{x}: %{y:.2f}%<extra></extra>"
+    )
     fig = go.Figure(
         data=[
             go.Bar(
@@ -102,12 +111,13 @@ def make_accuracy_bar_chart(
                 text=[f"{v:.2f}%" for v in accuracies_pct],
                 textposition="outside",
                 textfont=dict(color="#F5F3FF", size=12),
+                hovertemplate=hover_tpl,
             )
         ]
     )
     y_min = max(0.0, float(np.floor(min(accuracies_pct) - 0.5)))
     y_max = min(100.0, float(np.ceil(max(accuracies_pct) + 0.5)))
-    fig.update_layout(title=title, yaxis_title="Test Accuracy (%)", yaxis_range=[y_min, y_max])
+    fig.update_layout(title=chart_title, yaxis_title="Test Accuracy (%)", yaxis_range=[y_min, y_max])
     return apply_vaelab_theme(fig, height=400)
 
 

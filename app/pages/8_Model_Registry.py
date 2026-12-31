@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
 import pandas as pd
 import streamlit as st
 
 from components.shared import REPO_ROOT, get_registry, init_page, render_badge
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
-from vae_aug.registry.manager import sha256_file, write_registry_index
+from vae_aug.registry.manager import verify_baseline_manifest, write_registry_index
 
 init_page("Model Registry", page_icon="🗂️")
 
@@ -36,30 +35,47 @@ if c_top1.button("Refresh Registry Index", type="primary"):
     render_callout("Refreshed `registry/index.json` (read-only scan of outputs/ and runs/).", tone="success")
 
 if c_top2.button("Verify Frozen Baseline SHA-256"):
-    mf_path = REPO_ROOT / "registry" / "baseline_manifest.json"
-    if not mf_path.is_file():
-        render_callout("`registry/baseline_manifest.json` not found.", tone="danger")
+    try:
+        report = verify_baseline_manifest(repo_root=REPO_ROOT)
+    except (FileNotFoundError, ValueError) as exc:
+        render_callout(str(exc), tone="danger", title="Integrity Check Error")
     else:
-        with open(mf_path, "r", encoding="utf-8") as fh:
-            mf = json.load(fh)
-        mismatches = []
-        missing = []
-        for rel, meta in mf.get("files", {}).items():
-            fp = REPO_ROOT / rel
-            if not fp.is_file():
-                missing.append(rel)
-            elif sha256_file(fp) != meta["sha256"]:
-                mismatches.append(rel)
-        if not missing and not mismatches:
-            render_callout(f"All {len(mf['files'])} baseline files match their Phase 0 SHA-256 checksums!", tone="success", title="Integrity Verified")
-        elif not missing and mismatches == [".gitignore"]:
-            render_callout(f"All {len(mf['files']) - 1} historical research files match Phase 0 SHA-256 checksums. Only `.gitignore` reflects the approved Phase 0 edit.", tone="info", title="Research Integrity Verified")
+        if report["ok"] and not report["approved_modified"]:
+            render_callout(
+                f"All {report['total_files']} baseline files match their Phase 0 SHA-256 checksums!",
+                tone="success",
+                title="Integrity Verified",
+            )
+        elif report["ok"]:
+            approved_list = ", ".join(report["approved_modified"])
+            render_callout(
+                f"{report['unchanged_count']}/{report['total_files']} baseline files match Phase 0 SHA-256 checksums. "
+                f"Approved modifications: {approved_list}. Zero unexpected edits or missing files.",
+                tone="info",
+                title="Research Integrity Verified",
+            )
+            if report.get("approved_reasons"):
+                with st.expander("Approved Baseline Modification Rationale", expanded=False):
+                    for path_key, reason in report["approved_reasons"].items():
+                        st.markdown(f"- `{path_key}`: {reason}")
         else:
-            render_callout(f"Missing: {len(missing)} | Modified: {len(mismatches)}", tone="danger", title="Integrity Mismatch")
-            if missing:
-                st.write("Missing:", missing)
-            if mismatches:
-                st.write("Modified:", mismatches)
+            render_callout(
+                f"Missing: {len(report['missing'])} | Unexpectedly modified: {len(report['unexpected_modified'])} | "
+                f"Hash errors: {len(report['hash_errors'])}",
+                tone="danger",
+                title="Integrity Mismatch",
+            )
+            if report["missing"]:
+                st.write("Missing:", report["missing"])
+            if report["unexpected_modified"]:
+                st.write("Unexpectedly modified:", report["unexpected_modified"])
+            if report["hash_errors"]:
+                st.write("Hash errors:", report["hash_errors"])
+
+diagnostics = registry.get("discovery_diagnostics", [])
+if diagnostics:
+    with st.expander(f"Registry Discovery Diagnostics ({len(diagnostics)} skipped)", expanded=False):
+        st.dataframe(pd.DataFrame(diagnostics), width="stretch", hide_index=True)
 
 render_section_header("Registered Experiment Versions", "Expand any run to inspect model weights, sizes, hashes, and configs")
 for r in runs:

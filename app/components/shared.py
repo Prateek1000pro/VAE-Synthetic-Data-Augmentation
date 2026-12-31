@@ -29,15 +29,18 @@ from components.theme import (  # noqa: E402
     render_sidebar_status_card,
 )
 from vae_aug.data.dataset import create_stratified_splits, load_mnist_normalized  # noqa: E402
-from vae_aug.evaluation.latent import compute_latent_projection  # noqa: E402
-from vae_aug.generation.sampler import encode_per_class_latents  # noqa: E402
+from vae_aug.evaluation.generative import compute_kl_per_dimension  # noqa: E402
+from vae_aug.evaluation.latent import compute_latent_cluster_metrics, compute_latent_projection  # noqa: E402
+from vae_aug.generation.sampler import encode_per_class_latents, infer_latent_dim  # noqa: E402
 from vae_aug.models.vae import load_legacy_keras_model  # noqa: E402
 from vae_aug.registry.manager import (  # noqa: E402
     find_run_candidate_paths,
     find_run_vae_paths,
     get_run_label,
     load_registry_index,
+    resolve_run_split_config,
     sha256_file,
+    verify_baseline_manifest,
 )
 
 
@@ -82,9 +85,29 @@ def get_latent_cache() -> Dict[str, np.ndarray]:
 
 
 @st.cache_data(show_spinner=False)
-def get_mnist_splits(val_size: int = 6000, seed: int = 42) -> Dict[str, Any]:
+def get_mnist_splits(val_size: int = 6000, seed: int = 42, stratify: bool = True) -> Dict[str, Any]:
     (x_tr, y_tr), (x_te, y_te) = load_mnist_normalized()
-    return create_stratified_splits(x_tr, y_tr, x_te, y_te, val_size=val_size, random_seed=seed)
+    return create_stratified_splits(x_tr, y_tr, x_te, y_te, val_size=val_size, random_seed=seed, stratify=stratify)
+
+
+def get_run_mnist_splits(run: Dict[str, Any]) -> Dict[str, Any]:
+    """Centralized run-aware MNIST split loader honoring the selected run's seed and val_size.
+
+    Archived legacy runs without recorded split metadata raise ValueError unless explicitly
+    handled by the caller.
+    """
+    split_cfg = resolve_run_split_config(run)
+    if split_cfg["seed"] is None or split_cfg["val_size"] is None:
+        raise ValueError(
+            f"Run {split_cfg['run_id']!r} lacks recorded seed/val_size split metadata "
+            f"(seed={split_cfg['seed']!r}, val_size={split_cfg['val_size']!r})."
+        )
+    splits = get_mnist_splits(
+        val_size=int(split_cfg["val_size"]),
+        seed=int(split_cfg["seed"]),
+        stratify=bool(split_cfg["stratified"]),
+    )
+    return {**splits, "resolved_split_config": split_cfg}
 
 
 @st.cache_resource(show_spinner="Loading VAE models...")
@@ -108,11 +131,35 @@ def get_per_class_latent_pool(
     encoder_hash: str,
     val_size: int = 6000,
     seed: int = 42,
+    stratify: bool = True,
 ) -> Dict[int, np.ndarray]:
     """Encodes real MNIST training split once per VAE checkpoint for fast synthetic generation."""
     enc, _dec = load_vae_pair_by_paths(encoder_path, decoder_path, cache_key=encoder_hash)
-    splits = get_mnist_splits(val_size=val_size, seed=seed)
+    splits = get_mnist_splits(val_size=val_size, seed=seed, stratify=stratify)
     return encode_per_class_latents(enc, splits["x_train"], splits["y_train"], num_classes=10)
+
+
+def get_run_per_class_latent_pool(
+    run: Dict[str, Any],
+    encoder_path: str,
+    decoder_path: str,
+    encoder_hash: str,
+) -> Dict[int, np.ndarray]:
+    """Run-aware wrapper encoding the exact training split recorded for ``run``."""
+    split_cfg = resolve_run_split_config(run)
+    if split_cfg["seed"] is None or split_cfg["val_size"] is None:
+        raise ValueError(
+            f"Run {split_cfg['run_id']!r} lacks recorded seed/val_size split metadata "
+            f"(seed={split_cfg['seed']!r}, val_size={split_cfg['val_size']!r})."
+        )
+    return get_per_class_latent_pool(
+        encoder_path=encoder_path,
+        decoder_path=decoder_path,
+        encoder_hash=encoder_hash,
+        val_size=int(split_cfg["val_size"]),
+        seed=int(split_cfg["seed"]),
+        stratify=bool(split_cfg["stratified"]),
+    )
 
 
 @st.cache_data(show_spinner="Computing UMAP projection (cached)...")
@@ -124,6 +171,51 @@ def get_cached_latent_projection(
 ) -> Tuple[np.ndarray, Dict[str, Any]]:
     """Caches 2D latent projections (PCA/t-SNE/UMAP) so repeated toggles are instantaneous."""
     return compute_latent_projection(z_mean, method=method, random_state=random_state)
+
+
+@st.cache_data(show_spinner="Encoding validation latents for selected run...")
+def get_run_latent_encodings(
+    encoder_path: str,
+    decoder_path: str,
+    encoder_hash: str,
+    val_size: int,
+    seed: int,
+    stratify: bool = True,
+    max_samples: int = 2000,
+) -> Dict[str, Any]:
+    """Encodes validation digits for any selected VAE run and caches latent diagnostics."""
+    enc, dec = load_vae_pair_by_paths(encoder_path, decoder_path, cache_key=encoder_hash)
+    latent_dim = infer_latent_dim(dec)
+    splits = get_mnist_splits(val_size=val_size, seed=seed, stratify=stratify)
+    x_val = splits["x_val"][:max_samples]
+    y_val = splits["y_val"][:max_samples]
+    z_mean, z_log_var, _z = enc(x_val.astype("float32", copy=False), training=False)
+    zm_np = np.asarray(z_mean, dtype=np.float32)
+    zlv_np = np.asarray(z_log_var, dtype=np.float32)
+    if zm_np.shape[-1] != latent_dim:
+        raise ValueError(
+            f"Encoder latent_dim ({zm_np.shape[-1]}) does not match decoder input_dim ({latent_dim})."
+        )
+    kl_diag = compute_kl_per_dimension(zm_np, zlv_np)
+    clust = compute_latent_cluster_metrics(zm_np, y_val, seed=seed)
+    return {
+        "z_mean": zm_np,
+        "z_log_var": zlv_np,
+        "labels": y_val,
+        "latent_dim": int(latent_dim),
+        "kl_diagnostics": kl_diag,
+        "cluster_metrics": clust,
+    }
+
+
+def invalidate_run_state(run_id: str, tracker_key: str, keys_to_clear: list[str]) -> bool:
+    """Clears run-specific session_state keys whenever the selected run changes."""
+    if st.session_state.get(tracker_key) != run_id:
+        for k in keys_to_clear:
+            st.session_state.pop(k, None)
+        st.session_state[tracker_key] = run_id
+        return True
+    return False
 
 
 def render_run_selector(

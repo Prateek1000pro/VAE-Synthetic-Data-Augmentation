@@ -9,14 +9,16 @@ import streamlit as st
 from components.shared import (
     arrays_to_npz_bytes,
     get_per_class_latent_pool,
+    get_run_per_class_latent_pool,
     get_run_vae_info,
     images_to_grid_png,
     init_page,
+    invalidate_run_state,
     load_vae_pair_by_paths,
     render_run_selector,
 )
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
-from vae_aug.generation.sampler import generate_from_cached_latents, sample_from_prior
+from vae_aug.generation.sampler import generate_from_cached_latents, infer_latent_dim, sample_from_prior
 
 init_page("Synthetic Generator", page_icon="✨")
 
@@ -39,6 +41,11 @@ if selected_run is None:
 vae_info = get_run_vae_info(selected_run)
 assert vae_info is not None
 enc_path, dec_path, enc_hash = vae_info
+invalidate_run_state(
+    selected_run["run_id"],
+    "synth_gen_active_run_id",
+    ["gen_imgs", "gen_lbls", "gen_fingerprint", "gen_params", "prior_imgs", "prior_latents", "prior_fingerprint"],
+)
 
 render_page_header(
     title="Synthetic Generator",
@@ -51,6 +58,7 @@ st.sidebar.markdown("---")
 mode = st.sidebar.radio("Generation Mode", ["Class-Conditioned (Latent Perturbation)", "Random Prior N(0, σ²I)"])
 seed = int(st.sidebar.number_input("Random Seed", 0, 99999, 42))
 _encoder, decoder = load_vae_pair_by_paths(enc_path, dec_path, cache_key=enc_hash)
+latent_dim = infer_latent_dim(decoder)
 
 if mode.startswith("Class-Conditioned"):
     digits = sorted(st.sidebar.multiselect("Digits to generate", list(range(10)), default=list(range(10))))
@@ -80,7 +88,19 @@ if mode.startswith("Class-Conditioned"):
 
     # Regenerate whenever ANY parameter fingerprint changes (eliminates stale state!)
     if force_regen or st.session_state.get("gen_fingerprint") != fp:
-        class_latents = get_per_class_latent_pool(enc_path, dec_path, enc_hash)
+        try:
+            class_latents = get_run_per_class_latent_pool(selected_run, enc_path, dec_path, enc_hash)
+        except ValueError as exc:
+            if selected_run.get("integrity_badge") == "LEGACY_CONFOUNDED":
+                render_callout(
+                    f"{exc} Encoding reference 54k/6k stratified training pool for visual exploration only.",
+                    tone="warning",
+                    title="Legacy Split Metadata Unavailable",
+                )
+                class_latents = get_per_class_latent_pool(enc_path, dec_path, enc_hash, val_size=6000, seed=42, stratify=True)
+            else:
+                render_callout(str(exc), tone="danger", title="Invalid Run Split Metadata")
+                st.stop()
         imgs, lbls = generate_from_cached_latents(
             decoder=decoder,
             class_latents=class_latents,
@@ -123,6 +143,7 @@ else:
     params = {
         "run_id": selected_run["run_id"],
         "encoder_hash": enc_hash,
+        "latent_dim": latent_dim,
         "mode": "prior",
         "n_samples": n_samples,
         "prior_std": round(prior_std, 4),
@@ -135,7 +156,7 @@ else:
     action_r.markdown(f'<div style="padding-top:0.55rem;"><span class="vl-mono-pill">fingerprint: {fp}</span></div>', unsafe_allow_html=True)
 
     if force_prior or st.session_state.get("prior_fingerprint") != fp:
-        imgs, latents = sample_from_prior(decoder, num_samples=n_samples, latent_dim=16, stddev=prior_std, seed=seed)
+        imgs, latents = sample_from_prior(decoder, num_samples=n_samples, latent_dim=latent_dim, stddev=prior_std, seed=seed)
         st.session_state["prior_imgs"] = imgs
         st.session_state["prior_latents"] = latents
         st.session_state["prior_fingerprint"] = fp

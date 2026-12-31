@@ -5,28 +5,101 @@ from __future__ import annotations
 import numpy as np
 import streamlit as st
 
-from components.shared import get_cached_latent_projection, get_generative_report, get_latent_cache, init_page
+from components.shared import (
+    get_cached_latent_projection,
+    get_generative_report,
+    get_latent_cache,
+    get_run_latent_encodings,
+    get_run_vae_info,
+    init_page,
+    invalidate_run_state,
+    render_run_selector,
+)
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
+from vae_aug.registry.manager import resolve_run_split_config
 from vae_aug.visualization.plotly_charts import make_kl_per_dim_chart, make_latent_scatter_chart
 
 init_page("Latent Space Explorer", page_icon="🧭")
 
-render_page_header(
-    title="Latent Space Explorer",
-    subtitle="Interactive 2D manifold projections (PCA, t-SNE, cached UMAP) and per-dimension KL posterior-collapse diagnostics.",
-    eyebrow="REPRESENTATION ANALYSIS · 16D LATENT SPACE",
-    badge_key="CORRECTED_SINGLE_SEED",
+selected_run = render_run_selector(
+    label="Select VAE Run",
+    filter_fn=lambda r: get_run_vae_info(r) is not None,
+    key="latent_explorer_run",
+    preferred_run_id="corrected_v2_seed42",
 )
-
-cache = get_latent_cache()
-report = get_generative_report()
-
-if not cache:
-    render_callout("Latent cache not found. Run `python scripts/run_quality_analytics.py` to generate cached projections.", tone="warning", title="Cache Missing")
+if selected_run is None:
+    st.error("No runs with saved VAE encoder/decoder models found in registry.")
     st.stop()
 
-z_mean = cache["z_mean"]
-labels = cache["labels"]
+run_id = selected_run["run_id"]
+badge = selected_run.get("integrity_badge", "")
+invalidate_run_state(run_id, "latent_active_run_id", ["latent_selected_method"])
+
+# Fast path: reuse verified precomputed cache for corrected_v2_seed42 (zero unnecessary model load)
+cache = get_latent_cache() if run_id == "corrected_v2_seed42" else {}
+report = get_generative_report() if run_id == "corrected_v2_seed42" else {}
+
+use_precomputed = bool(cache)
+if use_precomputed:
+    z_mean = cache["z_mean"]
+    labels = cache["labels"]
+    latent_dim = int(z_mean.shape[1])
+    kl_diag = report.get("kl_posterior_collapse", {})
+    clust = report.get("latent_cluster_metrics", {})
+    cache_id = f"precomputed_{run_id}"
+    random_state = 42
+    split_note = selected_run.get("split", "54k / 6k / 10k stratified")
+else:
+    vae_info = get_run_vae_info(selected_run)
+    if vae_info is None:
+        render_callout(f"Run `{run_id}` is missing readable VAE checkpoints.", tone="danger", title="Checkpoint Unavailable")
+        st.stop()
+    enc_path, dec_path, enc_hash = vae_info
+    try:
+        split_cfg = resolve_run_split_config(selected_run)
+        if split_cfg["seed"] is None or split_cfg["val_size"] is None:
+            raise ValueError(f"Run {run_id!r} lacks recorded seed/val_size split metadata.")
+        val_size = int(split_cfg["val_size"])
+        seed = int(split_cfg["seed"])
+        stratify = bool(split_cfg["stratified"])
+    except ValueError as exc:
+        if badge == "LEGACY_CONFOUNDED":
+            render_callout(
+                f"{exc} Showing a reference 54k/6k stratified validation subset for exploratory inspection only.",
+                tone="warning",
+                title="Legacy Confounded Run",
+            )
+            val_size, seed, stratify = 6000, 42, True
+        else:
+            render_callout(str(exc), tone="danger", title="Invalid Run Split Metadata")
+            st.stop()
+
+    enc_data = get_run_latent_encodings(
+        encoder_path=enc_path,
+        decoder_path=dec_path,
+        encoder_hash=enc_hash,
+        val_size=val_size,
+        seed=seed,
+        stratify=stratify,
+    )
+    z_mean = enc_data["z_mean"]
+    labels = enc_data["labels"]
+    latent_dim = int(enc_data["latent_dim"])
+    kl_diag = enc_data["kl_diagnostics"]
+    clust = enc_data["cluster_metrics"]
+    cache_id = f"{run_id}_{enc_hash}_{val_size}_{seed}"
+    random_state = seed
+    split_note = f"seed={seed}, val_size={val_size}, stratified={stratify}"
+
+render_page_header(
+    title="Latent Space Explorer",
+    subtitle=f"Interactive 2D manifold projections (PCA, t-SNE, cached UMAP) and per-dimension KL diagnostics for {latent_dim}D latent space.",
+    eyebrow=f"REPRESENTATION ANALYSIS · {latent_dim}D LATENT SPACE · {run_id}",
+    badge_key=badge,
+)
+
+if badge == "LEGACY_CONFOUNDED" and use_precomputed:
+    render_callout("Archived confounded run — validation leakage affected the original pipeline.", tone="warning", title="Archived Run Warning")
 
 st.sidebar.markdown("---")
 method = st.sidebar.selectbox("Projection Method", ["PCA", "t-SNE", "UMAP"], index=0)
@@ -37,47 +110,53 @@ if not np.any(mask):
     render_callout("Select at least one digit class in the sidebar to render the projection.", tone="warning")
     st.stop()
 
-kl_diag = report.get("kl_posterior_collapse", {})
-clust = report.get("latent_cluster_metrics", {})
 collapsed = kl_diag.get("collapsed_dims", [])
 
 render_kpi_row([
-    {"label": "Visible Samples", "value": f"{int(mask.sum()):,}", "delta": f"{len(selected_digits)} / 10 classes"},
-    {"label": "Active Latent Units", "value": f"{kl_diag.get('active_units', 0)} / {kl_diag.get('total_dims', 16)}", "delta": "Healthy manifold" if not collapsed else f"{len(collapsed)} collapsed", "tone": "good" if not collapsed else "warn"},
-    {"label": "Mean Total KL", "value": f"{kl_diag.get('kl_total_mean', 0.0):.2f} nats", "delta": "β = 1.0"},
+    {"label": "Visible Samples", "value": f"{int(mask.sum()):,}", "delta": f"{len(selected_digits)} / 10 classes · {split_note}"},
+    {"label": "Active Latent Units", "value": f"{kl_diag.get('active_units', 0)} / {kl_diag.get('total_dims', latent_dim)}", "delta": "Healthy manifold" if not collapsed else f"{len(collapsed)} collapsed", "tone": "good" if not collapsed else "warn"},
+    {"label": "Mean Total KL", "value": f"{kl_diag.get('kl_total_mean', 0.0):.2f} nats", "delta": f"{latent_dim}D representation"},
     {"label": "Silhouette Score", "value": f"{clust.get('silhouette_score', 0.0):.3f}", "delta": "Unsupervised overlap"},
 ])
 
 if method == "PCA":
-    emb = cache["pca_2d"][mask]
-    meta = report.get("latent_projections", {}).get("pca", {})
+    if use_precomputed and "pca_2d" in cache:
+        emb = cache["pca_2d"][mask]
+        meta = report.get("latent_projections", {}).get("pca", {})
+    else:
+        emb_all, meta = get_cached_latent_projection(z_mean, method="pca", random_state=random_state, cache_id=cache_id)
+        emb = emb_all[mask]
     ev = meta.get("total_explained_variance", 0.0) * 100.0
-    title = f"PCA of 16D Latent Space (Explained Variance: {ev:.1f}%)"
+    title = f"PCA of {latent_dim}D Latent Space (Explained Variance: {ev:.1f}%)"
     xl, yl = "PC1", "PC2"
 elif method == "t-SNE":
-    emb = cache["tsne_2d"][mask]
-    title = "t-SNE of 16D Latent Space (2,000 Validation Digits)"
+    if use_precomputed and "tsne_2d" in cache:
+        emb = cache["tsne_2d"][mask]
+    else:
+        emb_all, _meta = get_cached_latent_projection(z_mean, method="tsne", random_state=random_state, cache_id=cache_id)
+        emb = emb_all[mask]
+    title = f"t-SNE of {latent_dim}D Latent Space ({len(z_mean):,} Validation Digits)"
     xl, yl = "t-SNE 1", "t-SNE 2"
 else:
-    emb_all, meta = get_cached_latent_projection(z_mean, method="umap", random_state=42, cache_id="corrected_val_2000")
+    emb_all, meta = get_cached_latent_projection(z_mean, method="umap", random_state=random_state, cache_id=cache_id)
     emb = emb_all[mask]
     if meta.get("fallback_from") == "umap":
         render_callout("umap-learn is not installed in this environment — displaying PCA fallback.", tone="info")
         xl, yl = "PC1", "PC2"
-        title = "Latent Space (UMAP unavailable — PCA fallback)"
+        title = f"{latent_dim}D Latent Space (UMAP unavailable — PCA fallback)"
     else:
         xl, yl = "UMAP 1", "UMAP 2"
-        title = "UMAP of 16D Latent Space (Cached)"
+        title = f"UMAP of {latent_dim}D Latent Space (Cached)"
 
-render_section_header("2D Manifold Projection", f"Method: {method}  ·  Hover points to inspect digit cluster separation")
+render_section_header("2D Manifold Projection", f"Method: {method}  ·  Run: {run_id}  ·  Hover points to inspect digit cluster separation")
 with st.container(border=True):
     st.plotly_chart(make_latent_scatter_chart(emb, labels[mask], title=title, x_label=xl, y_label=yl), width="stretch")
 
 if kl_diag.get("kl_per_dim"):
-    render_section_header("Posterior Collapse Diagnostics", "Per-dimension mean KL divergence (nats) across the 16D latent space")
+    render_section_header("Posterior Collapse Diagnostics", f"Per-dimension mean KL divergence (nats) across the {latent_dim}D latent space")
     with st.container(border=True):
         st.plotly_chart(make_kl_per_dim_chart(kl_diag["kl_per_dim"]), width="stretch")
     if collapsed:
         render_callout(f"Potentially collapsed latent dimensions detected: {collapsed}", tone="warning")
     else:
-        render_callout("All 16 latent dimensions remain active (variance > 0.01 across validation encodings).", tone="success", title="Healthy Representation")
+        render_callout(f"All {latent_dim} latent dimensions remain active (variance > 0.01 across validation encodings).", tone="success", title="Healthy Representation")

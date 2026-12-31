@@ -4,31 +4,58 @@ from __future__ import annotations
 
 import os
 import random
+import warnings
 import numpy as np
 
 
-def set_deterministic_seed(seed: int = 42, enable_op_determinism: bool = True) -> None:
-    """Seeds Python, NumPy, and TensorFlow RNGs and enables op determinism.
+def set_deterministic_seed(seed: int = 42, enable_op_determinism: bool = True) -> dict:
+    """Seeds Python, NumPy, and TensorFlow RNGs and records op-determinism outcome.
 
-    Addresses Finding R1 (non-determinism across identical seed=42 runs).
-    Note: TF_ENABLE_ONEDNN_OPTS=0 only takes full effect if set before TF import.
+    Returns a structured status dict distinguishing *requested* determinism from
+    *successfully enabled* determinism. Never silently claims full determinism.
+    Note: ``PYTHONHASHSEED`` and ``TF_ENABLE_ONEDNN_OPTS=0`` only take full effect
+    if configured prior to Python/TensorFlow startup.
     """
+    pythonhashseed_at_start = os.environ.get("PYTHONHASHSEED")
     os.environ["PYTHONHASHSEED"] = str(seed)
     random.seed(seed)
     np.random.seed(seed)
 
+    status = {
+        "seed": int(seed),
+        "op_determinism_requested": bool(enable_op_determinism),
+        "op_determinism_enabled": False,
+        "op_determinism_error": None,
+        "tf_available": False,
+        "pythonhashseed_present_before_call": pythonhashseed_at_start is not None,
+        "tf_enable_onednn_opts": os.environ.get("TF_ENABLE_ONEDNN_OPTS", "unset"),
+        "note": (
+            "PYTHONHASHSEED and TF_ENABLE_ONEDNN_OPTS=0 take full effect only when set "
+            "before interpreter/TensorFlow startup. GPU determinism is not guaranteed."
+        ),
+    }
+
     try:
         import tensorflow as tf
 
+        status["tf_available"] = True
         tf.keras.utils.set_random_seed(seed)
         if enable_op_determinism:
             try:
                 tf.config.experimental.enable_op_determinism()
-            except Exception:
-                # Some TF runtime builds/devices may not expose or support full op determinism.
-                pass
-    except ImportError:
-        pass
+                status["op_determinism_enabled"] = True
+            except Exception as exc:
+                err_msg = f"{type(exc).__name__}: {exc}"
+                status["op_determinism_error"] = err_msg
+                warnings.warn(
+                    f"TensorFlow op determinism could not be enabled: {err_msg}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+    except ImportError as exc:
+        status["op_determinism_error"] = f"TensorFlow not available: {exc}"
+
+    return status
 
 
 def make_numpy_rng(seed: int) -> np.random.Generator:
@@ -36,8 +63,8 @@ def make_numpy_rng(seed: int) -> np.random.Generator:
     return np.random.default_rng(seed)
 
 
-def get_environment_snapshot() -> dict:
-    """Captures runtime library versions for run manifests and reproducibility audits."""
+def get_environment_snapshot(determinism_status: dict | None = None) -> dict:
+    """Captures runtime library versions and optional determinism outcome for manifests."""
     import importlib.metadata as md
     import platform
     import sys
@@ -62,9 +89,13 @@ def get_environment_snapshot() -> dict:
         except md.PackageNotFoundError:
             versions[pkg] = None
 
-    return {
+    snapshot = {
         "python_version": sys.version.split()[0],
         "platform": platform.platform(),
         "tf_enable_onednn_opts": os.environ.get("TF_ENABLE_ONEDNN_OPTS", "unset"),
+        "pythonhashseed": os.environ.get("PYTHONHASHSEED", "unset"),
         "packages": versions,
     }
+    if determinism_status is not None:
+        snapshot["determinism"] = dict(determinism_status)
+    return snapshot

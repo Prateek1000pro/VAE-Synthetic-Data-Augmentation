@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -12,14 +13,36 @@ sys.path.insert(0, str(ROOT))
 
 from vae_aug.config import load_platform_config  # noqa: E402
 from vae_aug.pipelines.runner import run_controlled_experiment  # noqa: E402
-from vae_aug.registry.manager import write_registry_index  # noqa: E402
+from vae_aug.registry.manager import (  # noqa: E402
+    load_registry_index,
+    resolve_run_split_config,
+    write_registry_index,
+)
 
 
-def main() -> None:
+def resolve_cli_run(run_id: str, repo_root: Path = ROOT, runs_dir: Path | None = None) -> dict:
+    """Resolves a registered or dynamically discovered completed run by ``run_id``."""
+    if not isinstance(run_id, str) or not run_id.strip():
+        raise ValueError("--run-id must be a non-empty string.")
+    index = load_registry_index(repo_root=repo_root, discover_runs=True, runs_dir=runs_dir)
+    runs = index.get("runs", [])
+    for entry in runs:
+        if entry.get("run_id") == run_id:
+            return entry
+    available = [str(r.get("run_id")) for r in runs]
+    raise ValueError(f"Unknown run_id {run_id!r}. Available runs: {available}")
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="VAE Synthetic Data Augmentation Platform CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("index", help="Build read-only registry/index.json from existing outputs/ and runs/")
+
+    sub.add_parser("list", help="List archived and dynamically discovered completed runs")
+
+    inspect_p = sub.add_parser("inspect", help="Inspect metadata and resolved split configuration for a run")
+    inspect_p.add_argument("--run-id", required=True, help="Registered or discovered run_id to inspect")
 
     run_p = sub.add_parser("run", help="Run a new isolated experiment under runs/<run_id>/")
     run_p.add_argument("--smoke-test", action="store_true")
@@ -31,14 +54,53 @@ def main() -> None:
     run_p.add_argument("--balance-filter", action="store_true")
     run_p.add_argument("--threshold", type=float, default=None)
     run_p.add_argument("--prefix", type=str, default="exp")
+    return parser
 
-    args = parser.parse_args()
+
+def main(argv: list[str] | None = None, repo_root: Path = ROOT) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
     cfg = load_platform_config()
 
     if args.command == "index":
-        dest = write_registry_index(repo_root=ROOT)
+        dest = write_registry_index(repo_root=repo_root)
         print(f"Indexed artifacts to {dest}")
-    elif args.command == "run":
+        return 0
+    if args.command == "list":
+        index = load_registry_index(repo_root=repo_root, discover_runs=True)
+        for r in index.get("runs", []):
+            tag = "ARCHIVED" if r.get("read_only", False) else "NEW"
+            print(f"[{tag}] {r['run_id']}  |  {r.get('integrity_badge', '')}  |  {r.get('display_name', '')}")
+        diags = index.get("discovery_diagnostics", [])
+        if diags:
+            print(f"\nDiscovery diagnostics ({len(diags)} skipped):")
+            for d in diags:
+                print(f"  - {d['path']}: {d['reason']}")
+        return 0
+    if args.command == "inspect":
+        try:
+            entry = resolve_cli_run(args.run_id, repo_root=repo_root)
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        try:
+            split_info = resolve_run_split_config(entry)
+        except ValueError as exc:
+            split_info = {"error": str(exc)}
+        payload = {
+            "run_id": entry["run_id"],
+            "display_name": entry.get("display_name"),
+            "integrity_badge": entry.get("integrity_badge"),
+            "read_only": entry.get("read_only", False),
+            "source_dir": entry.get("source_dir"),
+            "split_config": split_info,
+            "model_count": len(entry.get("models", [])),
+            "data_file_keys": sorted((entry.get("data_files") or {}).keys()),
+            "summary_rows": entry.get("summary_rows", []),
+        }
+        print(json.dumps(payload, indent=2))
+        return 0
+    if args.command == "run":
         res = run_controlled_experiment(
             cfg=cfg,
             seeds=args.seeds,
@@ -53,8 +115,10 @@ def main() -> None:
         )
         print(res["summary_df"].to_string(index=False))
         print(f"\nSaved isolated run under: {res['run_dir']}")
-        write_registry_index(repo_root=ROOT)
+        write_registry_index(repo_root=repo_root)
+        return 0
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

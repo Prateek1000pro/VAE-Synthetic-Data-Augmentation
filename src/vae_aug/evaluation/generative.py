@@ -184,16 +184,27 @@ def compute_nearest_neighbor_distances(
 def compute_frechet_distance(real_features: np.ndarray, synthetic_features: np.ndarray, eps: float = 1e-6) -> float:
     """Computes Fréchet distance between two Gaussian feature distributions (MNIST-FID).
 
-    Adds tiny diagonal jitter ``eps * I`` to avoid singular covariance warnings on ReLU features.
+    Adds tiny diagonal jitter ``eps * I`` to stabilize singular covariances (e.g. ReLU features).
+    Avoids deprecated SciPy ``sqrtm(..., disp=False)`` argument (removed in SciPy 1.18).
     """
     x = np.asarray(real_features, dtype=np.float64)
     y = np.asarray(synthetic_features, dtype=np.float64)
+    if x.ndim != 2 or y.ndim != 2 or x.shape[1] != y.shape[1]:
+        raise ValueError(f"Expected 2D feature arrays with matching columns, got {x.shape} and {y.shape}.")
+    if len(x) < 2 or len(y) < 2:
+        raise ValueError(
+            f"compute_frechet_distance requires at least 2 samples per input to estimate covariance, "
+            f"got len(real)={len(x)}, len(synthetic)={len(y)}."
+        )
+    if eps < 0:
+        raise ValueError(f"eps must be >= 0, got {eps}.")
+
     mu1, mu2 = x.mean(axis=0), y.mean(axis=0)
     sigma1 = np.cov(x, rowvar=False) + np.eye(x.shape[1]) * eps
     sigma2 = np.cov(y, rowvar=False) + np.eye(y.shape[1]) * eps
     diff = mu1 - mu2
 
-    covmean, _ = sqrtm(sigma1 @ sigma2, disp=False)
+    covmean = np.asarray(sqrtm(sigma1 @ sigma2))
     if np.iscomplexobj(covmean):
         covmean = covmean.real
     fid = float(diff @ diff + np.trace(sigma1 + sigma2 - 2.0 * covmean))

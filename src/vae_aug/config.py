@@ -3,9 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 import yaml
+
+
+VALID_FILL_MODES = ("constant", "reflect", "wrap", "nearest")
+
+
+def _check_finite(name: str, value: float) -> float:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be a finite number, got bool {value!r}.")
+    fval = float(value)
+    if not math.isfinite(fval):
+        raise ValueError(f"{name} must be finite (not NaN/Inf), got {value!r}.")
+    return fval
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +41,14 @@ class DatasetConfig:
     val_size: int = 6000
     stratified: bool = True
 
+    def __post_init__(self) -> None:
+        if len(self.image_shape) != 3 or any(int(d) <= 0 for d in self.image_shape):
+            raise ValueError(f"image_shape must be 3 positive integers, got {self.image_shape}.")
+        if self.num_classes < 2:
+            raise ValueError(f"num_classes must be >= 2, got {self.num_classes}.")
+        if self.val_size <= 0:
+            raise ValueError(f"val_size must be positive, got {self.val_size}.")
+
 
 @dataclass(frozen=True)
 class VAEConfig:
@@ -37,6 +58,20 @@ class VAEConfig:
     batch_size: int = 128
     learning_rate: float = 0.001
     shuffle: bool = True
+
+    def __post_init__(self) -> None:
+        if self.latent_dim <= 0:
+            raise ValueError(f"latent_dim must be positive, got {self.latent_dim}.")
+        beta = _check_finite("beta", self.beta)
+        if beta < 0.0:
+            raise ValueError(f"beta must be >= 0, got {self.beta}.")
+        if self.epochs <= 0:
+            raise ValueError(f"VAE epochs must be positive, got {self.epochs}.")
+        if self.batch_size <= 0:
+            raise ValueError(f"VAE batch_size must be positive, got {self.batch_size}.")
+        lr = _check_finite("learning_rate", self.learning_rate)
+        if lr <= 0.0:
+            raise ValueError(f"VAE learning_rate must be positive, got {self.learning_rate}.")
 
 
 @dataclass(frozen=True)
@@ -48,12 +83,31 @@ class SamplingConfig:
     legacy_pool_cap_per_class: int = 500
     interpolation_steps: int = 10
 
+    def __post_init__(self) -> None:
+        if self.synthetic_per_class <= 0:
+            raise ValueError(f"synthetic_per_class must be positive, got {self.synthetic_per_class}.")
+        _check_finite("noise_mean", self.noise_mean)
+        ns = _check_finite("noise_stddev", self.noise_stddev)
+        if ns < 0.0:
+            raise ValueError(f"noise_stddev must be >= 0, got {self.noise_stddev}.")
+        if self.legacy_pool_cap_per_class <= 0:
+            raise ValueError(f"legacy_pool_cap_per_class must be positive, got {self.legacy_pool_cap_per_class}.")
+        if self.interpolation_steps < 2:
+            raise ValueError(f"interpolation_steps must be >= 2, got {self.interpolation_steps}.")
+
 
 @dataclass(frozen=True)
 class FilteringConfig:
     confidence_threshold: float = 0.80
     require_label_match: bool = True
     balance_per_class: bool = False
+
+    def __post_init__(self) -> None:
+        thr = _check_finite("confidence_threshold", self.confidence_threshold)
+        if not (0.0 <= thr <= 1.0):
+            raise ValueError(
+                f"confidence_threshold must be within [0.0, 1.0], got {self.confidence_threshold}."
+            )
 
 
 @dataclass(frozen=True)
@@ -66,6 +120,15 @@ class CNNConfig:
     use_best_val_checkpoint: bool = False
     step_matched: bool = False
 
+    def __post_init__(self) -> None:
+        if self.epochs <= 0:
+            raise ValueError(f"CNN epochs must be positive, got {self.epochs}.")
+        if self.batch_size <= 0:
+            raise ValueError(f"CNN batch_size must be positive, got {self.batch_size}.")
+        dr = _check_finite("dropout_rate", self.dropout_rate)
+        if not (0.0 <= dr < 1.0):
+            raise ValueError(f"dropout_rate must be in [0.0, 1.0), got {self.dropout_rate}.")
+
 
 @dataclass(frozen=True)
 class TraditionalAugConfig:
@@ -76,12 +139,39 @@ class TraditionalAugConfig:
     fill_mode: str = "constant"
     fill_value: float = 0.0
 
+    def __post_init__(self) -> None:
+        rf = _check_finite("rotation_factor", self.rotation_factor)
+        if rf < 0.0:
+            raise ValueError(f"rotation_factor must be >= 0, got {self.rotation_factor}.")
+        th = _check_finite("translation_height_factor", self.translation_height_factor)
+        tw = _check_finite("translation_width_factor", self.translation_width_factor)
+        if th < 0.0 or tw < 0.0:
+            raise ValueError(
+                f"translation factors must be >= 0, got height={self.translation_height_factor}, width={self.translation_width_factor}."
+            )
+        if not isinstance(self.zoom_factor, (tuple, list)) or len(self.zoom_factor) != 2:
+            raise ValueError(f"zoom_factor must be a (low, high) pair, got {self.zoom_factor!r}.")
+        z_low = _check_finite("zoom_factor[0]", self.zoom_factor[0])
+        z_high = _check_finite("zoom_factor[1]", self.zoom_factor[1])
+        if z_low > z_high:
+            raise ValueError(f"zoom_factor range is inverted (low > high): {self.zoom_factor!r}.")
+        if self.fill_mode not in VALID_FILL_MODES:
+            raise ValueError(f"fill_mode must be one of {list(VALID_FILL_MODES)}, got {self.fill_mode!r}.")
+        _check_finite("fill_value", self.fill_value)
+
 
 @dataclass(frozen=True)
 class StatsConfig:
     mcnemar_exact: bool = True
     significance_alpha: float = 0.05
     bootstrap_samples: int = 2000
+
+    def __post_init__(self) -> None:
+        alpha = _check_finite("significance_alpha", self.significance_alpha)
+        if not (0.0 < alpha < 1.0):
+            raise ValueError(f"significance_alpha must be in (0.0, 1.0), got {self.significance_alpha}.")
+        if self.bootstrap_samples <= 0:
+            raise ValueError(f"bootstrap_samples must be positive, got {self.bootstrap_samples}.")
 
 
 @dataclass(frozen=True)

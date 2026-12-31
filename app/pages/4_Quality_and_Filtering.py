@@ -43,19 +43,33 @@ bundle = get_run_candidates(selected_run)
 assert bundle is not None
 cand_imgs, _cand_lbls, raw_meta = bundle
 
+_GENERATIVE_REPORT_RUN_IDS = ("corrected_v2_seed42", "exp_a_filtered_seed42")
+
 report = get_generative_report()
-if report and selected_run.get("read_only", False):
-    render_section_header("Quantitative Generative Quality", "Computed read-only on 2,000 stratified validation digits & 54,000 real train reference")
+if report and selected_run.get("run_id") in _GENERATIVE_REPORT_RUN_IDS:
+    eval_split_desc = report.get(
+        "eval_split",
+        "2,000 stratified validation images (reconstructions & latent); 2,000 test images (MNIST-FID reference)",
+    )
+    render_section_header(
+        "Quantitative Generative Quality (Archived Baseline Analysis)",
+        eval_split_desc,
+    )
     recon = report.get("reconstruction_quality_z_mean", {})
     nn = report.get("memorization_nn_l2_unfiltered", {})
     fid = report.get("mnist_feature_fid", {})
     render_kpi_row([
-        {"label": "Recon MSE", "value": f"{recon.get('mse_mean', 0):.5f}", "delta": "z_mean deterministic"},
-        {"label": "Recon PSNR", "value": f"{recon.get('psnr_mean_db', 0):.2f} dB", "delta": "Higher is better", "tone": "good"},
-        {"label": "Recon SSIM", "value": f"{recon.get('ssim_mean', 0):.4f}", "delta": "Structural fidelity", "tone": "good"},
-        {"label": "Median NN L2", "value": f"{nn.get('median_l2', 0):.2f}", "delta": f"{nn.get('exact_copy_count', 0)} exact copies", "tone": "good"},
-        {"label": "MNIST-FID (Filt / Unfilt)", "value": f"{fid.get('filtered_vae_vs_test', 0):.1f} / {fid.get('unfiltered_vae_vs_test', 0):.1f}", "delta": "Lower is closer"},
+        {"label": "Recon MSE", "value": f"{recon.get('mse_mean', 0):.5f}", "delta": "2,000 val · z_mean"},
+        {"label": "Recon PSNR", "value": f"{recon.get('psnr_mean_db', 0):.2f} dB", "delta": "2,000 val · higher better", "tone": "good"},
+        {"label": "Recon SSIM", "value": f"{recon.get('ssim_mean', 0):.4f}", "delta": "2,000 val · structural", "tone": "good"},
+        {"label": "Median NN L2", "value": f"{nn.get('median_l2', 0):.2f}", "delta": f"54k train ref · {nn.get('exact_copy_count', 0)} exact", "tone": "good"},
+        {"label": "MNIST-FID (Filt / Unfilt)", "value": f"{fid.get('filtered_vae_vs_test', 0):.1f} / {fid.get('unfiltered_vae_vs_test', 0):.1f}", "delta": "2,000 test-set ref"},
     ])
+    st.caption(
+        "Source: `corrected_experiment` & `filtered_experiment` (read-only). "
+        "Note: MNIST-FID is an offline feature-space distribution diagnostic computed against a 2,000-sample held-out test-set reference — "
+        "it is NOT a training metric and does not alone establish overall generative quality."
+    )
 
 st.sidebar.markdown("---")
 threshold = st.sidebar.slider("Confidence Threshold", 0.10, 0.99, 0.80, step=0.01)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import List
 import streamlit as st
 
 from components.shared import get_registry, init_page
@@ -9,6 +10,76 @@ from components.theme import render_callout, render_page_header, render_section_
 from vae_aug.config import load_platform_config
 from vae_aug.pipelines.runner import run_controlled_experiment
 from vae_aug.registry.manager import write_registry_index
+
+
+def parse_and_validate_seeds(seeds_str: str) -> List[int]:
+    """Parses comma-separated integer seeds and rejects empty, invalid, or duplicate values."""
+    if not isinstance(seeds_str, str) or not seeds_str.strip():
+        raise ValueError("Please provide at least one integer random seed (e.g. 42, 123, 2024).")
+    tokens = [tok.strip() for tok in seeds_str.split(",") if tok.strip()]
+    if not tokens:
+        raise ValueError("Please provide at least one integer random seed (e.g. 42, 123, 2024).")
+    parsed: List[int] = []
+    for tok in tokens:
+        try:
+            parsed.append(int(tok))
+        except ValueError as exc:
+            raise ValueError(f"Invalid seed {tok!r}: seeds must be comma-separated integers.") from exc
+    if len(set(parsed)) != len(parsed):
+        raise ValueError(f"Duplicate seeds are not allowed: {parsed}.")
+    return parsed
+
+
+def execute_training_request(
+    *,
+    cfg,
+    seeds: List[int],
+    variants: List[str],
+    run_prefix: str,
+    smoke_test: bool,
+    step_matched: bool,
+    use_best_val_checkpoint: bool,
+    use_full_pool: bool,
+    balance_per_class: bool,
+    confidence_threshold: float,
+    vae_epochs: int,
+    cnn_epochs: int,
+    syn_per_class: int,
+    progress_cb=None,
+    runner_fn=run_controlled_experiment,
+    indexer_fn=write_registry_index,
+):
+    """Runs an isolated experiment with safe indexing and explicit failure propagation."""
+    res = runner_fn(
+        cfg=cfg,
+        seeds=seeds,
+        variants=variants,
+        run_prefix=run_prefix,
+        smoke_test=smoke_test,
+        step_matched=step_matched,
+        use_best_val_checkpoint=use_best_val_checkpoint,
+        use_full_pool=use_full_pool,
+        balance_per_class=balance_per_class,
+        confidence_threshold=confidence_threshold,
+        vae_epochs_override=int(vae_epochs),
+        cnn_epochs_override=int(cnn_epochs),
+        synthetic_per_class_override=int(syn_per_class),
+        auto_index=False,
+        progress_cb=progress_cb,
+    )
+    if res.get("manifest", {}).get("status") != "COMPLETED":
+        raise RuntimeError(
+            f"Run did not complete cleanly (status={res.get('manifest', {}).get('status')!r})."
+        )
+    index_error = None
+    try:
+        indexer_fn()
+    except Exception as idx_exc:
+        index_error = f"{type(idx_exc).__name__}: {idx_exc}"
+    if index_error:
+        res = {**res, "index_error": index_error}
+    return res
+
 
 init_page("Model Training Lab", page_icon="🧪")
 
@@ -26,6 +97,14 @@ render_callout(
 )
 
 cfg = load_platform_config()
+is_running = bool(st.session_state.get("training_in_progress", False))
+
+if is_running:
+    render_callout(
+        "A training run is currently active. Please wait for it to finish before starting another run.",
+        tone="info",
+        title="Run In Progress",
+    )
 
 with st.container(border=True):
     with st.form("training_form"):
@@ -51,18 +130,23 @@ with st.container(border=True):
 
         st.markdown("---")
         confirm = st.checkbox("I confirm this run writes only to a new `runs/` directory and leaves `outputs/` untouched.")
-        submitted = st.form_submit_button("Launch Isolated Run", type="primary")
+        submitted = st.form_submit_button("Launch Isolated Run", type="primary", disabled=is_running)
 
 if submitted:
-    if not confirm:
+    st.session_state.pop("last_training_result", None)
+    st.session_state.pop("last_training_error", None)
+    if is_running:
+        render_callout("Submission blocked: another training run is currently in progress.", tone="warning", title="Duplicate Submission Prevented")
+    elif not confirm:
         render_callout("Please tick the confirmation checkbox before launching training.", tone="danger", title="Confirmation Required")
     elif not variants:
         render_callout("Select at least one variant (A–E) to train.", tone="danger", title="Invalid Selection")
     else:
         try:
-            seeds = [int(s.strip()) for s in seeds_str.split(",") if s.strip()]
-        except ValueError:
-            render_callout("Seeds must be comma-separated integers (e.g. 42, 123, 2024).", tone="danger", title="Invalid Seeds")
+            seeds = parse_and_validate_seeds(seeds_str)
+        except ValueError as seed_exc:
+            st.session_state["last_training_error"] = {"status": "INVALID_INPUT", "message": str(seed_exc)}
+            render_callout(str(seed_exc), tone="danger", title="Invalid Seeds")
             st.stop()
 
         progress = st.progress(0.0, text="Initializing isolated run...")
@@ -70,23 +154,55 @@ if submitted:
         def _cb(msg: str, pct: float):
             progress.progress(min(max(pct, 0.0), 1.0), text=msg)
 
-        res = run_controlled_experiment(
-            cfg=cfg,
-            seeds=seeds,
-            variants=variants,
-            run_prefix=run_prefix,
-            smoke_test=smoke_test,
-            step_matched=step_matched,
-            use_best_val_checkpoint=best_val_ckpt,
-            use_full_pool=full_pool,
-            balance_per_class=balance_filter,
-            confidence_threshold=conf_thr,
-            vae_epochs_override=int(vae_epochs),
-            cnn_epochs_override=int(cnn_epochs),
-            synthetic_per_class_override=int(syn_per_class),
-            progress_cb=_cb,
-        )
-        write_registry_index()
-        get_registry.clear()
-        render_callout(f"Run complete! Saved isolated v1.1 manifest and per-seed artifacts to {res['run_dir']}.", tone="success", title="Training Complete")
-        st.dataframe(res["summary_df"], width="stretch", hide_index=True)
+        st.session_state["training_in_progress"] = True
+        try:
+            res = execute_training_request(
+                cfg=cfg,
+                seeds=seeds,
+                variants=variants,
+                run_prefix=run_prefix.strip() or "lab_exp",
+                smoke_test=smoke_test,
+                step_matched=step_matched,
+                use_best_val_checkpoint=best_val_ckpt,
+                use_full_pool=full_pool,
+                balance_per_class=balance_filter,
+                confidence_threshold=conf_thr,
+                vae_epochs=int(vae_epochs),
+                cnn_epochs=int(cnn_epochs),
+                syn_per_class=int(syn_per_class),
+                progress_cb=_cb,
+            )
+            get_registry.clear()
+            st.session_state["last_training_result"] = {
+                "status": res["manifest"].get("status", "COMPLETED"),
+                "run_id": res["manifest"].get("run_id", ""),
+                "run_dir": str(res["run_dir"]),
+                "index_error": res.get("index_error"),
+            }
+            progress.progress(1.0, text="Run COMPLETED")
+            render_callout(
+                f"Status: COMPLETED — saved isolated v1.1 manifest and per-seed artifacts to {res['run_dir']}.",
+                tone="success",
+                title="Training Complete",
+            )
+            if res.get("index_error"):
+                render_callout(
+                    f"Run completed and saved, but registry indexing reported: {res['index_error']}",
+                    tone="warning",
+                    title="Registry Index Warning",
+                )
+            st.dataframe(res["summary_df"], width="stretch", hide_index=True)
+        except Exception as exc:
+            st.session_state["last_training_error"] = {
+                "status": "FAILED",
+                "type": type(exc).__name__,
+                "message": str(exc),
+            }
+            progress.progress(0.0, text="Run FAILED")
+            render_callout(
+                f"Status: FAILED ({type(exc).__name__}: {exc}). No incomplete run has been marked successful.",
+                tone="danger",
+                title="Training Failed",
+            )
+        finally:
+            st.session_state["training_in_progress"] = False

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Dict, Tuple
+from typing import Any, Callable, Dict, Tuple
 import numpy as np
 from sklearn.model_selection import train_test_split
 
@@ -84,3 +84,44 @@ def create_stratified_splits(
             "test_class_counts": {int(k): int(v) for k, v in zip(*np.unique(y_test, return_counts=True))},
         },
     }
+
+
+def load_run_mnist_splits(
+    run: Dict[str, Any],
+    *,
+    data_loader: Callable[[], Tuple[Tuple[np.ndarray, np.ndarray], Tuple[np.ndarray, np.ndarray]]] = load_mnist_normalized,
+) -> Dict[str, Any]:
+    """Loads deterministic dataset splits configured specifically for ``run``.
+
+    Resolves seed, validation size, and stratification strictly from the run's recorded
+    metadata via ``resolve_run_split_config()`` without silently falling back to
+    ``seed=42`` / ``val_size=6000``.
+    """
+    from vae_aug.registry.manager import resolve_run_split_config
+
+    split_cfg = resolve_run_split_config(run)
+    if split_cfg["seed"] is None or split_cfg["val_size"] is None:
+        raise ValueError(
+            f"Run {split_cfg['run_id']!r} does not define a reproducible stratified split "
+            f"(seed={split_cfg['seed']!r}, val_size={split_cfg['val_size']!r})."
+        )
+
+    (x_tr_full, y_tr_full), (x_te_full, y_te_full) = data_loader()
+    val_size = int(split_cfg["val_size"])
+    if val_size >= len(x_tr_full):
+        raise ValueError(
+            f"Run {split_cfg['run_id']!r} specifies val_size={val_size}, which must be smaller than "
+            f"training pool size ({len(x_tr_full)})."
+        )
+
+    splits = create_stratified_splits(
+        x_tr_full,
+        y_tr_full,
+        x_te_full,
+        y_te_full,
+        val_size=val_size,
+        random_seed=int(split_cfg["seed"]),
+        stratify=bool(split_cfg["stratified"]),
+    )
+    splits["resolved_split_config"] = split_cfg
+    return splits

@@ -43,11 +43,65 @@ def apply_filter_metadata(
     balance_per_class: bool = False,
     num_classes: int = 10,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-    """Applies filtering rules to pre-scored metadata (fast enough for live Streamlit sliders)."""
+    """Applies filtering rules to pre-scored metadata (fast enough for live Streamlit sliders).
+
+    Validates threshold ranges, required columns, entropy column availability when
+    ``max_entropy`` is requested, and ``candidate_index`` integrity.
+    """
+    thr = float(confidence_threshold)
+    if not np.isfinite(thr) or not (0.0 <= thr <= 1.0):
+        raise ValueError(f"confidence_threshold must be within [0.0, 1.0], got {confidence_threshold}.")
+
+    if num_classes < 1:
+        raise ValueError(f"num_classes must be positive, got {num_classes}.")
+
+    required_cols = {"assigned_label", "assigned_confidence"}
+    if require_label_match:
+        required_cols.add("label_matches")
+    missing_cols = sorted(required_cols - set(metadata_df.columns))
+    if missing_cols:
+        raise ValueError(f"metadata_df is missing required column(s): {missing_cols}.")
+
+    if len(metadata_df) > 0:
+        lbl_vals = metadata_df["assigned_label"]
+        if lbl_vals.isna().any():
+            raise ValueError("metadata_df['assigned_label'] contains missing (NaN) values.")
+        if not np.issubdtype(lbl_vals.dtype, np.integer):
+            raise ValueError(f"metadata_df['assigned_label'] must be integer dtype, got {lbl_vals.dtype}.")
+        if ((lbl_vals < 0) | (lbl_vals >= num_classes)).any():
+            raise ValueError(f"metadata_df['assigned_label'] values must be within [0, {num_classes - 1}].")
+
+        conf_vals = metadata_df["assigned_confidence"].to_numpy(dtype=np.float64)
+        if not np.all(np.isfinite(conf_vals)):
+            raise ValueError("metadata_df['assigned_confidence'] contains NaN or infinite values.")
+        if np.any((conf_vals < 0.0) | (conf_vals > 1.0)):
+            raise ValueError("metadata_df['assigned_confidence'] values must be within [0.0, 1.0].")
+
+    if "candidate_index" in metadata_df.columns and len(metadata_df) > 0:
+        cidx = metadata_df["candidate_index"]
+        if cidx.isna().any():
+            raise ValueError("metadata_df['candidate_index'] contains missing (NaN) values.")
+        if not np.issubdtype(cidx.dtype, np.integer):
+            raise ValueError(f"metadata_df['candidate_index'] must be integer dtype, got {cidx.dtype}.")
+        if (cidx < 0).any():
+            raise ValueError("metadata_df['candidate_index'] contains negative values.")
+        if cidx.duplicated().any():
+            raise ValueError("metadata_df['candidate_index'] contains duplicate indices.")
+
+    if max_entropy is not None:
+        ent_thr = float(max_entropy)
+        if not np.isfinite(ent_thr) or ent_thr < 0.0:
+            raise ValueError(f"max_entropy must be a finite value >= 0.0, got {max_entropy}.")
+        if "predictive_entropy" not in metadata_df.columns:
+            raise ValueError(
+                "max_entropy filtering requires the 'predictive_entropy' column in metadata_df, "
+                "which is missing (e.g., archived Experiment A metadata predates entropy logging)."
+            )
+
     df = metadata_df.copy()
     label_ok = df["label_matches"].astype(bool) if require_label_match else pd.Series(True, index=df.index)
-    conf_ok = df["assigned_confidence"] >= float(confidence_threshold)
-    if max_entropy is not None and "predictive_entropy" in df.columns:
+    conf_ok = df["assigned_confidence"] >= thr
+    if max_entropy is not None:
         ent_ok = df["predictive_entropy"] <= float(max_entropy)
     else:
         ent_ok = pd.Series(True, index=df.index)

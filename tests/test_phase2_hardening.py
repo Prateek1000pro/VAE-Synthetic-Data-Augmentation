@@ -89,7 +89,7 @@ def test_runner_v11_manifest_and_per_seed_isolation(tmp_path: Path, monkeypatch)
         smoke_test=False,
     )
     mf = res["manifest"]
-    assert mf["schema_version"] == "1.1"
+    assert mf["schema_version"] in ("1.1", "1.2")
     assert mf["is_archived"] is False
     assert "mcnemar_rows" in mf and len(mf["mcnemar_rows"]) == 1
     assert "data_files" in mf and "all_candidate_images" in mf["data_files"]
