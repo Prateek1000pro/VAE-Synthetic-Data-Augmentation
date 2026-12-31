@@ -26,8 +26,8 @@ This guide documents local development, read-only deployment mode, Docker packag
 ## 2. Local Development Workflow
 
 ```powershell
-# Activate isolated Python 3.11.9 environment
-C:\venvs\vae-aug\Scripts\Activate.ps1
+# Activate isolated Python 3.11.9 environment (on Windows, use a short path such as C:\venvs\vae-aug to avoid MAX_PATH limits)
+<venv-path>\Scripts\Activate.ps1
 
 # Install exact pinned dependencies (first time only)
 pip install -r requirements-pinned.txt
@@ -124,11 +124,24 @@ Configured in `app/components/shared.py` (`CACHE_POLICY_SUMMARY`):
 
 ---
 
-## 7. Known Limitations
+## 7. Troubleshooting
+
+| Symptom | Cause | Resolution |
+| --- | --- | --- |
+| `pip install tensorflow==2.21.0` fails on Windows (`No such file or directory`) | 260-character `MAX_PATH` limit | Use a short venv path (e.g., `<drive>:\venvs\vae-aug`) or enable Windows Long Paths. |
+| `TrainingDisabledError` / CLI exit code `3` | Read-only deployment mode (`ENABLE_TRAINING=false` or `VAE_LAB_ENV=production`) | Set `ENABLE_TRAINING=true` explicitly for local runs only. |
+| `LockAcquisitionError` / `"Training Already Active"` | Another local process holds `runs/.training.lock` | Wait for the active training run to finish before launching another. |
+| `artifact_status: "missing"` or `"degraded"` | Gitignored `outputs/` (~113.74 MB) absent or incomplete | Mount `outputs/` read-only or run `python scripts/cli.py hydrate --source-dir <local-mount>`. |
+| First run tries to download `mnist.npz` | Cold `KERAS_HOME` cache | Pre-seed `<KERAS_HOME>/datasets/mnist.npz` for offline/air-gapped environments. |
+
+---
+
+## 8. Known Limitations
 
 1. **Docker image not yet built/tested locally** (Docker CLI unavailable on current Windows host).
 2. **No cloud deployment has been performed.**
-3. **Single-host concurrency model:** `CrossProcessLock` protects local single-host processes (`msvcrt`/`fcntl`); multi-replica Kubernetes deployments require a shared external job queue and object store.
+3. **Single-host locking:** `CrossProcessLock` protects local single-host processes (`msvcrt`/`fcntl`); multi-replica Kubernetes deployments require a shared external job queue and object store.
 4. **No built-in authentication/authorization:** Put behind a reverse proxy or platform auth (e.g., OAuth2 proxy, VPN) before public exposure.
 5. **CPU-only TensorFlow** on native Windows and `python:3.11.9-slim`.
 6. **MNIST download on cold cache:** Pre-seed `KERAS_HOME/datasets/mnist.npz` for offline/air-gapped deployments.
+7. **`pip-audit` not executed locally:** Configured in `.github/workflows/ci.yml` (`dependency-audit` job) and requires network access / GitHub Actions execution to report live advisories.

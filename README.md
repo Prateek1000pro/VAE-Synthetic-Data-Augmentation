@@ -270,6 +270,17 @@ The pipeline outputs:
 
 ---
 
+## Upgraded Interactive Platform (`VAE LAB`)
+
+Alongside the frozen historical research pipeline documented above, this repository includes an upgraded interactive analytics and experiment platform (`src/vae_aug/`, `app/`, `scripts/cli.py`, `registry/`):
+
+- **Platform & CLI Guide:** [PLATFORM_GUIDE.md](PLATFORM_GUIDE.md)
+- **Deployment, Docker, Read-Only Mode & Artifact Hydration:** [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)
+- **Reproducible Dependencies:** Install from `requirements-pinned.txt` (Python `3.11.9`), then `pip install -e . --no-deps`.
+- **Historical Preservation:** All original `notebooks/`, `experiments/`, `models/`, `evaluation/`, `outputs/`, `config.py`, and `main.py` artifacts remain read-only.
+
+---
+
 ## Author
 
 **Prateek Pradhan**
