@@ -7,7 +7,7 @@ import streamlit as st
 
 from components.shared import get_registry, init_page
 from components.theme import render_callout, render_page_header, render_section_header
-from vae_aug.config import load_platform_config
+from vae_aug.config import TrainingDisabledError, is_training_enabled, load_platform_config
 from vae_aug.pipelines.runner import run_controlled_experiment
 from vae_aug.registry.manager import LockAcquisitionError, validate_run_prefix, write_registry_index
 
@@ -84,6 +84,7 @@ def execute_training_request(
 init_page("Model Training Lab", page_icon="🧪")
 
 cfg = load_platform_config()
+training_enabled = is_training_enabled()
 is_running = bool(st.session_state.get("training_in_progress", False))
 
 render_page_header(
@@ -91,6 +92,14 @@ render_page_header(
     subtitle="Launch isolated, deterministic single- or multi-seed experiments strictly inside runs/<run_id>/.",
     eyebrow="EXPERIMENT ORCHESTRATION · GUARDRAILED",
 )
+
+if not training_enabled:
+    render_callout(
+        "Training is disabled in read-only deployment mode (ENABLE_TRAINING=false). "
+        "To run isolated local experiments, set ENABLE_TRAINING=true and restart the application.",
+        tone="warning",
+        title="Read-Only Deployment Mode",
+    )
 
 render_callout(
     "Full CPU training can take several minutes. Keep Smoke Test Mode enabled to validate configs rapidly. Historical outputs/ is strictly protected and never written.",
@@ -134,13 +143,26 @@ with st.container(border=True):
         )
 
         st.markdown("---")
-        confirm = st.checkbox("I confirm this run writes only to a new `runs/` directory and leaves `outputs/` untouched.")
-        submitted = st.form_submit_button("Launch Isolated Run", type="primary", disabled=is_running)
+        confirm = st.checkbox(
+            "I confirm this run writes only to a new `runs/` directory and leaves `outputs/` untouched.",
+            disabled=not training_enabled,
+        )
+        submitted = st.form_submit_button(
+            "Launch Isolated Run",
+            type="primary",
+            disabled=(is_running or not training_enabled),
+        )
 
 if submitted:
     st.session_state.pop("last_training_result", None)
     st.session_state.pop("last_training_error", None)
-    if is_running:
+    if not training_enabled:
+        render_callout(
+            "Submission blocked: training is disabled in read-only deployment mode (ENABLE_TRAINING=false).",
+            tone="danger",
+            title="Read-Only Mode",
+        )
+    elif is_running:
         render_callout("Submission blocked: another training run is currently in progress.", tone="warning", title="Duplicate Submission Prevented")
     elif not confirm:
         render_callout("Please tick the confirmation checkbox before launching training.", tone="danger", title="Confirmation Required")
@@ -200,6 +222,14 @@ if submitted:
                     title="Registry Index Warning",
                 )
             st.dataframe(res["summary_df"], width="stretch", hide_index=True)
+        except TrainingDisabledError as disabled_exc:
+            st.session_state["last_training_error"] = {
+                "status": "DISABLED",
+                "type": type(disabled_exc).__name__,
+                "message": str(disabled_exc),
+            }
+            progress.progress(0.0, text="Training disabled (read-only mode)")
+            render_callout(str(disabled_exc), tone="danger", title="Read-Only Deployment Mode")
         except LockAcquisitionError as lock_exc:
             st.session_state["last_training_error"] = {
                 "status": "LOCKED",

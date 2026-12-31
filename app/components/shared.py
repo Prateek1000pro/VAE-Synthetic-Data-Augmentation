@@ -20,10 +20,27 @@ for p in (str(REPO_ROOT / "src"), str(REPO_ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from vae_aug.config import resolve_safe_keras_home  # noqa: E402
+from vae_aug.config import load_runtime_env_config, resolve_safe_keras_home  # noqa: E402
 
 os.environ.setdefault("KERAS_HOME", str(resolve_safe_keras_home()))
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+
+_RUNTIME_ENV = load_runtime_env_config()
+REGISTRY_CACHE_TTL_SECONDS = int(_RUNTIME_ENV.cache_ttl_seconds)
+
+# Explicit cache bounds & TTL policy (preserves exact cache-key integrity while bounding RAM)
+CACHE_POLICY_SUMMARY: Dict[str, Dict[str, Any]] = {
+    "get_registry": {"ttl_seconds": REGISTRY_CACHE_TTL_SECONDS, "max_entries": 4},
+    "get_generative_report": {"ttl_seconds": 300, "max_entries": 4},
+    "get_latent_cache": {"ttl_seconds": 300, "max_entries": 2},
+    "get_mnist_splits": {"ttl_seconds": None, "max_entries": 4},
+    "load_vae_pair": {"ttl_seconds": None, "max_entries": 4},
+    "load_vae_pair_by_paths": {"ttl_seconds": None, "max_entries": 4},
+    "get_per_class_latent_pool": {"ttl_seconds": None, "max_entries": 4},
+    "get_cached_latent_projection": {"ttl_seconds": None, "max_entries": 16},
+    "get_run_latent_encodings": {"ttl_seconds": None, "max_entries": 4},
+    "load_candidates_from_paths": {"ttl_seconds": None, "max_entries": 4},
+}
 
 from components.theme import (  # noqa: E402
     inject_global_css,
@@ -64,12 +81,12 @@ def render_badge(badge_key: str) -> None:
     _render_badge(badge_key)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(ttl=REGISTRY_CACHE_TTL_SECONDS, max_entries=4, show_spinner=False)
 def get_registry() -> Dict[str, Any]:
     return load_registry_index(REPO_ROOT)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(ttl=300, max_entries=4, show_spinner=False)
 def get_generative_report() -> Dict[str, Any]:
     path = REPO_ROOT / "registry" / "analyses" / "generative_quality_report.json"
     if not path.is_file():
@@ -78,7 +95,7 @@ def get_generative_report() -> Dict[str, Any]:
         return json.load(fh)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
 def get_latent_cache() -> Dict[str, np.ndarray]:
     path = REPO_ROOT / "registry" / "analyses" / "corrected_val_latent_cache.npz"
     if not path.is_file():
@@ -87,7 +104,7 @@ def get_latent_cache() -> Dict[str, np.ndarray]:
         return {k: data[k] for k in data.files}
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(max_entries=4, show_spinner=False)
 def get_mnist_splits(val_size: int = 6000, seed: int = 42, stratify: bool = True) -> Dict[str, Any]:
     (x_tr, y_tr), (x_te, y_te) = load_mnist_normalized()
     return create_stratified_splits(x_tr, y_tr, x_te, y_te, val_size=val_size, random_seed=seed, stratify=stratify)
@@ -129,7 +146,7 @@ def _extract_expected_model_hash(run: Dict[str, Any], roles: tuple[str, ...]) ->
     return None
 
 
-@st.cache_resource(show_spinner="Loading VAE models...")
+@st.cache_resource(max_entries=4, show_spinner="Loading VAE models...")
 def load_vae_pair(source: str = "corrected") -> Tuple[Any, Any]:
     base = REPO_ROOT / "outputs" / ("corrected_experiment/models" if source == "corrected" else "results")
     enc_p = str(base / "vae_encoder.keras")
@@ -137,7 +154,7 @@ def load_vae_pair(source: str = "corrected") -> Tuple[Any, Any]:
     return load_vae_pair_by_paths(enc_p, dec_p, cache_key=_compute_vae_pair_cache_key(enc_p, dec_p))
 
 
-@st.cache_resource(show_spinner="Loading VAE checkpoint...")
+@st.cache_resource(max_entries=4, show_spinner="Loading VAE checkpoint...")
 def load_vae_pair_by_paths(encoder_path: str, decoder_path: str, cache_key: str = "") -> Tuple[Any, Any]:
     """Loads any archived or newly created VAE encoder/decoder pair with content caching."""
     effective_key = cache_key or _compute_vae_pair_cache_key(encoder_path, decoder_path)
@@ -211,7 +228,7 @@ def verify_and_load_run_vae(run: Dict[str, Any]) -> Tuple[Any, Any, Dict[str, An
     }
 
 
-@st.cache_data(show_spinner="Caching per-class latent encodings (one-time per VAE)...")
+@st.cache_data(max_entries=4, show_spinner="Caching per-class latent encodings (one-time per VAE)...")
 def get_per_class_latent_pool(
     encoder_path: str,
     decoder_path: str,
@@ -249,18 +266,18 @@ def get_run_per_class_latent_pool(
     )
 
 
-@st.cache_data(show_spinner="Computing UMAP projection (cached)...")
+@st.cache_data(max_entries=16, show_spinner="Computing UMAP projection (cached)...")
 def get_cached_latent_projection(
-    z_mean: np.ndarray,
+    _z_mean: np.ndarray,
     method: str,
     random_state: int = 42,
     cache_id: str = "default",
 ) -> Tuple[np.ndarray, Dict[str, Any]]:
-    """Caches 2D latent projections (PCA/t-SNE/UMAP) so repeated toggles are instantaneous."""
-    return compute_latent_projection(z_mean, method=method, random_state=random_state)
+    """Caches 2D latent projections (PCA/t-SNE/UMAP) keyed by ``cache_id`` without re-hashing arrays."""
+    return compute_latent_projection(_z_mean, method=method, random_state=random_state)
 
 
-@st.cache_data(show_spinner="Encoding validation latents for selected run...")
+@st.cache_data(max_entries=4, show_spinner="Encoding validation latents for selected run...")
 def get_run_latent_encodings(
     encoder_path: str,
     decoder_path: str,
@@ -378,7 +395,7 @@ def resolve_candidate_positions(metadata_df: pd.DataFrame, num_images: int) -> n
     return vals
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(max_entries=4, show_spinner=False)
 def load_candidates_from_paths(images_path: str, labels_path: str, metadata_path: str) -> Tuple[np.ndarray, np.ndarray, pd.DataFrame]:
     imgs = np.load(images_path, allow_pickle=False)
     lbls = np.load(labels_path, allow_pickle=False)

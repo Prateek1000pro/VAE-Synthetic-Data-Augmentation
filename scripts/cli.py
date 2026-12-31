@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
-from vae_aug.config import load_platform_config  # noqa: E402
-from vae_aug.pipelines.runner import run_controlled_experiment  # noqa: E402
+from vae_aug.config import TrainingDisabledError, assert_training_enabled, load_platform_config  # noqa: E402
+from vae_aug.health import build_health_report  # noqa: E402
+from vae_aug.registry.hydration import hydrate_artifacts_from_local  # noqa: E402
 from vae_aug.registry.manager import (  # noqa: E402
     LockAcquisitionError,
     load_registry_index,
@@ -45,6 +46,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     inspect_p = sub.add_parser("inspect", help="Inspect metadata and resolved split configuration for a run")
     inspect_p.add_argument("--run-id", required=True, help="Registered or discovered run_id to inspect")
+
+    health_p = sub.add_parser("health", help="Report lightweight app status and research-artifact readiness")
+    health_p.add_argument("--verify-hashes", action="store_true", help="Also verify SHA-256 checksums of present artifacts")
+    health_p.add_argument("--strict", action="store_true", help="Exit non-zero if artifact_status is not ready")
+
+    hydrate_p = sub.add_parser("hydrate", help="Hydrate missing artifacts from a local mounted directory with SHA-256 checks")
+    hydrate_p.add_argument("--source-dir", required=True, help="Local directory containing archived outputs/ or registry/analyses/")
+    hydrate_p.add_argument("--dry-run", action="store_true", help="Verify and report without copying files")
 
     run_p = sub.add_parser("run", help="Run a new isolated experiment under runs/<run_id>/")
     run_p.add_argument("--smoke-test", action="store_true")
@@ -105,14 +114,38 @@ def main(
         }
         print(json.dumps(payload, indent=2))
         return 0
+    if args.command == "health":
+        report = build_health_report(repo_root=repo_root, verify_hashes=args.verify_hashes)
+        print(json.dumps(report, indent=2))
+        if args.strict and report["artifact_status"] != "ready":
+            return 1
+        return 0
+    if args.command == "hydrate":
+        try:
+            summary = hydrate_artifacts_from_local(
+                source_dir=args.source_dir,
+                repo_root=repo_root,
+                dry_run=args.dry_run,
+            )
+        except (ValueError, FileNotFoundError, OSError) as exc:
+            print(f"Hydration error: {type(exc).__name__}: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(summary, indent=2))
+        return 0 if summary["ok"] else 1
     if args.command == "run":
         try:
+            assert_training_enabled()
             safe_prefix = validate_run_prefix(args.prefix)
             cfg = load_platform_config(configs_dir=configs_dir) if configs_dir is not None else load_platform_config()
+        except TrainingDisabledError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 3
         except Exception as exc:
             print(f"Configuration error: {type(exc).__name__}: {exc}", file=sys.stderr)
             return 2
         try:
+            from vae_aug.pipelines.runner import run_controlled_experiment
+
             res = run_controlled_experiment(
                 cfg=cfg,
                 seeds=args.seeds,
@@ -125,6 +158,9 @@ def main(
                 balance_per_class=args.balance_filter,
                 confidence_threshold=args.threshold,
             )
+        except TrainingDisabledError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 3
         except LockAcquisitionError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 3

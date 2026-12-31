@@ -7,6 +7,7 @@ import streamlit as st
 
 from components.shared import REPO_ROOT, get_registry, init_page, render_badge
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
+from vae_aug.health import build_health_report
 from vae_aug.registry.manager import verify_baseline_manifest, write_registry_index
 
 init_page("Model Registry", page_icon="🗂️")
@@ -80,6 +81,25 @@ diagnostics = registry.get("discovery_diagnostics", [])
 if diagnostics:
     with st.expander(f"Registry Discovery Diagnostics ({len(diagnostics)} skipped)", expanded=False):
         st.dataframe(pd.DataFrame(diagnostics), width="stretch", hide_index=True)
+
+with st.expander("Deployment Health & Artifact Readiness (Lightweight, No TF Load)", expanded=False):
+    verify_h = st.checkbox("Verify checkpoint SHA-256 hashes", value=False, key="health_verify_hashes")
+    health = build_health_report(repo_root=REPO_ROOT, verify_hashes=verify_h)
+    hc1, hc2, hc3 = st.columns(3)
+    hc1.metric("App Status", health["app_status"].upper())
+    hc2.metric("Artifact Status", health["artifact_status"].upper())
+    hc3.metric("Training Enabled", "Yes" if health["training_enabled"] else "No (Read-Only)")
+    if health["missing_models"] or health["missing_data"] or health["hash_mismatches"]:
+        st.warning(
+            f"Missing models: {len(health['missing_models'])} | "
+            f"Missing data: {len(health['missing_data'])} | "
+            f"Hash mismatches: {len(health['hash_mismatches'])}"
+        )
+    feat_rows = [
+        {"Feature": k, "Available": "Yes" if v["available"] else "No", "Reason": v["reason"] or "Ready"}
+        for k, v in health["feature_availability"].items()
+    ]
+    st.dataframe(pd.DataFrame(feat_rows), width="stretch", hide_index=True)
 
 render_section_header("Registered Experiment Versions", "Expand any run to inspect model weights, sizes, hashes, and configs")
 for r in runs:

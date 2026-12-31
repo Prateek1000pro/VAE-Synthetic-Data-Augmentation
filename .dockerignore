@@ -1,0 +1,47 @@
+# Version control & CI metadata
+.git
+.github
+.gitignore
+
+# Virtual environments & caches
+.venv
+venv
+env
+ENV
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+htmlcov
+.coverage
+
+# IDE / OS junk
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Secrets & local logs
+.streamlit/secrets.toml
+.env
+*.log
+
+# Research artifacts & generated runtime directories (mount read-only or hydrate)
+outputs
+runs
+notebooks
+tests
+evaluation
+experiments
+config.py
+main.py
+*.keras
+*.h5
+*.npy
+
+# Keep README.md (required by pyproject.toml); exclude other top-level markdown docs
+*.md
+!README.md

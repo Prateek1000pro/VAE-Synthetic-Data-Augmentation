@@ -23,7 +23,7 @@ from typing import Any, Callable, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
-from vae_aug.config import PlatformConfig, REPO_ROOT
+from vae_aug.config import PlatformConfig, REPO_ROOT, assert_training_enabled
 from vae_aug.data.augmentation import build_deterministic_dataset, build_traditional_augmentation_layer
 from vae_aug.data.dataset import create_stratified_splits, load_mnist_normalized
 from vae_aug.evaluation.classification import compute_classification_metrics
@@ -253,6 +253,7 @@ def run_controlled_experiment(
     progress_cb: Optional[Callable[[str, float], None]] = None,
 ) -> Dict[str, Any]:
     """Executes a reproducible isolated experiment strictly under ``runs/<run_id>/``."""
+    assert_training_enabled()
     target_runs_dir = Path(runs_dir) if runs_dir is not None else cfg.paths.runs_dir
 
     # Guardrail BEFORE creating any directories: never allow writing inside legacy outputs/

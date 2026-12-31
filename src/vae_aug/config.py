@@ -11,6 +11,38 @@ import yaml
 
 
 VALID_FILL_MODES = ("constant", "reflect", "wrap", "nearest")
+VALID_ENVIRONMENTS = ("development", "production", "test")
+_TRUE_STRINGS = {"1", "true", "yes", "on"}
+_FALSE_STRINGS = {"0", "false", "no", "off"}
+
+
+class TrainingDisabledError(PermissionError):
+    """Raised when training execution is attempted while ENABLE_TRAINING is disabled."""
+
+
+def parse_env_bool(name: str, raw: str | None, *, default: bool) -> bool:
+    """Strictly parses a boolean environment variable, raising ValueError on invalid tokens."""
+    if raw is None or not raw.strip():
+        return default
+    norm = raw.strip().lower()
+    if norm in _TRUE_STRINGS:
+        return True
+    if norm in _FALSE_STRINGS:
+        return False
+    raise ValueError(
+        f"Invalid boolean value for {name}={raw!r}. "
+        "Use one of: true/false, 1/0, yes/no, on/off."
+    )
+
+
+def _resolve_env_dir(name: str, raw: str | None, default_path: Path, repo_root: Path) -> Path:
+    if raw is None or not raw.strip():
+        return default_path
+    cleaned = raw.strip()
+    if "\x00" in cleaned:
+        raise ValueError(f"Environment variable {name} must not contain NUL bytes.")
+    candidate = Path(cleaned).expanduser()
+    return candidate if candidate.is_absolute() else (repo_root / candidate)
 
 
 def resolve_safe_keras_home() -> Path:
@@ -207,6 +239,91 @@ class PlatformConfig:
     statistics: StatsConfig = field(default_factory=StatsConfig)
 
 
+@dataclass(frozen=True)
+class RuntimeEnvConfig:
+    """Validated deployment/runtime configuration resolved from environment variables."""
+
+    environment: str = "development"
+    enable_training: bool = True
+    cache_ttl_seconds: int = 60
+    artifact_source_dir: Path | None = None
+    outputs_dir_override: Path | None = None
+    registry_dir_override: Path | None = None
+    runs_dir_override: Path | None = None
+    analyses_dir_override: Path | None = None
+
+
+def load_runtime_env_config(environ: Dict[str, str] | None = None) -> RuntimeEnvConfig:
+    """Loads and validates deployment environment variables with backward-compatible defaults.
+
+    ``ENABLE_TRAINING`` defaults to ``False`` when ``VAE_LAB_ENV=production``, and ``True``
+    otherwise so local development workflows remain unchanged.
+    """
+    env = os.environ if environ is None else environ
+    raw_mode = env.get("VAE_LAB_ENV", "development").strip().lower()
+    if raw_mode not in VALID_ENVIRONMENTS:
+        raise ValueError(
+            f"Invalid VAE_LAB_ENV={raw_mode!r}. Allowed values: {list(VALID_ENVIRONMENTS)}."
+        )
+
+    default_training = raw_mode != "production"
+    enable_training = parse_env_bool("ENABLE_TRAINING", env.get("ENABLE_TRAINING"), default=default_training)
+
+    raw_ttl = env.get("VAE_LAB_CACHE_TTL_SECONDS", "60").strip()
+    try:
+        ttl_val = int(raw_ttl)
+    except ValueError as exc:
+        raise ValueError(
+            f"Invalid VAE_LAB_CACHE_TTL_SECONDS={raw_ttl!r}: must be an integer between 1 and 86400."
+        ) from exc
+    if not (1 <= ttl_val <= 86400):
+        raise ValueError(
+            f"VAE_LAB_CACHE_TTL_SECONDS must be between 1 and 86400, got {ttl_val}."
+        )
+
+    def _opt_path(key: str) -> Path | None:
+        raw_p = env.get(key)
+        if raw_p is None or not raw_p.strip():
+            return None
+        cleaned = raw_p.strip()
+        if "\x00" in cleaned:
+            raise ValueError(f"Environment variable {key} must not contain NUL bytes.")
+        p = Path(cleaned).expanduser()
+        return p if p.is_absolute() else (REPO_ROOT / p)
+
+    raw_src = env.get("VAE_LAB_ARTIFACT_SOURCE_DIR")
+    if raw_src and "://" in raw_src:
+        raise ValueError(
+            f"VAE_LAB_ARTIFACT_SOURCE_DIR must be a local mounted directory path, not a URL: {raw_src!r}."
+        )
+
+    return RuntimeEnvConfig(
+        environment=raw_mode,
+        enable_training=enable_training,
+        cache_ttl_seconds=ttl_val,
+        artifact_source_dir=_opt_path("VAE_LAB_ARTIFACT_SOURCE_DIR"),
+        outputs_dir_override=_opt_path("VAE_LAB_OUTPUTS_DIR"),
+        registry_dir_override=_opt_path("VAE_LAB_REGISTRY_DIR"),
+        runs_dir_override=_opt_path("VAE_LAB_RUNS_DIR"),
+        analyses_dir_override=_opt_path("VAE_LAB_ANALYSES_DIR"),
+    )
+
+
+def is_training_enabled(environ: Dict[str, str] | None = None) -> bool:
+    """Returns whether model training is permitted under the active environment config."""
+    return load_runtime_env_config(environ=environ).enable_training
+
+
+def assert_training_enabled(environ: Dict[str, str] | None = None) -> None:
+    """Raises ``TrainingDisabledError`` when training is disabled (read-only deployment mode)."""
+    cfg = load_runtime_env_config(environ=environ)
+    if not cfg.enable_training:
+        raise TrainingDisabledError(
+            f"Training is disabled in read-only mode (VAE_LAB_ENV={cfg.environment!r}, ENABLE_TRAINING=false). "
+            "Set ENABLE_TRAINING=true explicitly to allow local experiment runs."
+        )
+
+
 def load_yaml(path: Path) -> Dict[str, Any]:
     with open(path, "r", encoding="utf-8") as fh:
         return yaml.safe_load(fh) or {}
@@ -232,15 +349,21 @@ def load_platform_config(configs_dir: Path = DEFAULT_CONFIGS_DIR) -> PlatformCon
     cc = exp_y.get("cnn", {})
     ta = exp_y.get("traditional_augmentation", {})
 
+    rt = load_runtime_env_config()
+    legacy_out = _resolve_env_dir("VAE_LAB_OUTPUTS_DIR", str(rt.outputs_dir_override) if rt.outputs_dir_override else None, REPO_ROOT / p.get("legacy_outputs_dir", "outputs"), REPO_ROOT)
+    reg_dir = _resolve_env_dir("VAE_LAB_REGISTRY_DIR", str(rt.registry_dir_override) if rt.registry_dir_override else None, REPO_ROOT / p.get("registry_dir", "registry"), REPO_ROOT)
+    runs_dir = _resolve_env_dir("VAE_LAB_RUNS_DIR", str(rt.runs_dir_override) if rt.runs_dir_override else None, REPO_ROOT / p.get("runs_dir", "runs"), REPO_ROOT)
+    analyses_dir = _resolve_env_dir("VAE_LAB_ANALYSES_DIR", str(rt.analyses_dir_override) if rt.analyses_dir_override else None, REPO_ROOT / p.get("analyses_dir", "registry/analyses"), REPO_ROOT)
+
     return PlatformConfig(
         random_seed=int(repro.get("random_seed", 42)),
         enable_op_determinism=bool(repro.get("enable_op_determinism", True)),
         paths=PathConfig(
             repo_root=REPO_ROOT,
-            legacy_outputs_dir=REPO_ROOT / p.get("legacy_outputs_dir", "outputs"),
-            registry_dir=REPO_ROOT / p.get("registry_dir", "registry"),
-            runs_dir=REPO_ROOT / p.get("runs_dir", "runs"),
-            analyses_dir=REPO_ROOT / p.get("analyses_dir", "registry/analyses"),
+            legacy_outputs_dir=legacy_out,
+            registry_dir=reg_dir,
+            runs_dir=runs_dir,
+            analyses_dir=analyses_dir,
         ),
         dataset=DatasetConfig(
             image_shape=tuple(ds.get("image_shape", [28, 28, 1])),  # type: ignore[arg-type]
