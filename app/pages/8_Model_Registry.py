@@ -30,9 +30,13 @@ render_kpi_row([
 
 c_top1, c_top2 = st.columns(2)
 if c_top1.button("Refresh Registry Index", type="primary"):
-    write_registry_index(repo_root=REPO_ROOT)
-    get_registry.clear()
-    render_callout("Refreshed `registry/index.json` (read-only scan of outputs/ and runs/).", tone="success")
+    try:
+        write_registry_index(repo_root=REPO_ROOT)
+        get_registry.clear()
+    except (OSError, ValueError, RuntimeError) as exc:
+        render_callout(f"Failed to refresh `registry/index.json`: {exc}", tone="danger", title="Registry Refresh Failed")
+    else:
+        render_callout("Refreshed `registry/index.json` (read-only scan of outputs/ and runs/).", tone="success")
 
 if c_top2.button("Verify Frozen Baseline SHA-256"):
     try:

@@ -57,10 +57,13 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None, repo_root: Path = ROOT) -> int:
+def main(
+    argv: list[str] | None = None,
+    repo_root: Path = ROOT,
+    configs_dir: Path | None = None,
+) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    cfg = load_platform_config()
 
     if args.command == "index":
         dest = write_registry_index(repo_root=repo_root)
@@ -101,6 +104,11 @@ def main(argv: list[str] | None = None, repo_root: Path = ROOT) -> int:
         print(json.dumps(payload, indent=2))
         return 0
     if args.command == "run":
+        try:
+            cfg = load_platform_config(configs_dir=configs_dir) if configs_dir is not None else load_platform_config()
+        except Exception as exc:
+            print(f"Configuration error: {type(exc).__name__}: {exc}", file=sys.stderr)
+            return 2
         res = run_controlled_experiment(
             cfg=cfg,
             seeds=args.seeds,

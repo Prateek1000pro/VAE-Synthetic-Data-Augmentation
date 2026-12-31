@@ -83,11 +83,13 @@ def execute_training_request(
 
 init_page("Model Training Lab", page_icon="🧪")
 
+cfg = load_platform_config()
+is_running = bool(st.session_state.get("training_in_progress", False))
+
 render_page_header(
     title="Model Training Lab",
     subtitle="Launch isolated, deterministic single- or multi-seed experiments strictly inside runs/<run_id>/.",
     eyebrow="EXPERIMENT ORCHESTRATION · GUARDRAILED",
-    badge_key="SINGLE_SEED_PLATFORM",
 )
 
 render_callout(
@@ -95,9 +97,6 @@ render_callout(
     tone="warning",
     title="Compute & Isolation Notice",
 )
-
-cfg = load_platform_config()
-is_running = bool(st.session_state.get("training_in_progress", False))
 
 if is_running:
     render_callout(
@@ -114,19 +113,25 @@ with st.container(border=True):
             run_prefix = st.text_input("Run Name Prefix", value="lab_exp")
             smoke_test = st.checkbox("Smoke Test Mode (600 train, 1 epoch, fast)", value=True)
             variants = st.multiselect("Variants to Train", ["A", "B", "C", "D", "E"], default=["A", "B", "C"])
-            seeds_str = st.text_input("Random Seeds (comma-separated)", value="42")
+            seeds_str = st.text_input("Random Seeds (comma-separated)", value=str(cfg.random_seed))
         with col2:
-            vae_epochs = st.number_input("VAE Epochs", 1, 50, 10)
-            cnn_epochs = st.number_input("CNN Epochs", 1, 30, 5)
-            syn_per_class = st.number_input("Synthetic Samples / Class", 5, 1000, 500)
-            conf_thr = st.slider("Confidence Filter Threshold", 0.10, 0.99, 0.80, step=0.05)
+            vae_epochs = st.number_input("VAE Epochs", 1, 50, int(cfg.vae.epochs))
+            cnn_epochs = st.number_input("CNN Epochs", 1, 30, int(cfg.cnn.epochs))
+            syn_per_class = st.number_input("Synthetic Samples / Class", 5, 1000, int(cfg.sampling.synthetic_per_class))
+            conf_thr = st.slider("Confidence Filter Threshold", 0.10, 0.99, float(cfg.filtering.confidence_threshold), step=0.05)
 
         render_section_header("Scientific Controls", "Toggle fairness, diversity, and validation safeguards")
         o1, o2, o3, o4 = st.columns(4)
-        step_matched = o1.checkbox("Step-Matched Budget", value=True)
-        best_val_ckpt = o2.checkbox("Best-Val Checkpointing", value=True)
-        full_pool = o3.checkbox("Full Real Pool (>500/class)", value=True)
-        balance_filter = o4.checkbox("Balance Filtered Classes", value=False)
+        step_matched = o1.checkbox("Step-Matched Budget", value=bool(cfg.cnn.step_matched))
+        best_val_ckpt = o2.checkbox("Best-Val Checkpointing", value=bool(cfg.cnn.use_best_val_checkpoint))
+        full_pool = o3.checkbox("Full Real Pool (>500/class)", value=bool(cfg.sampling.use_full_pool))
+        balance_filter = o4.checkbox("Balance Filtered Classes", value=bool(cfg.filtering.balance_per_class))
+
+        mode_label = "Smoke Test" if smoke_test else ("Multi-Seed" if "," in seeds_str else "Single-Seed")
+        st.caption(
+            f"Configured defaults from YAML — VAE: `{cfg.vae.latent_dim}D`, `β={cfg.vae.beta:g}`, `epochs={cfg.vae.epochs}` · "
+            f"CNN: `epochs={cfg.cnn.epochs}`, `batch={cfg.cnn.batch_size}` · Filter: `τ={cfg.filtering.confidence_threshold:.2f}` · Mode: **{mode_label}**"
+        )
 
         st.markdown("---")
         confirm = st.checkbox("I confirm this run writes only to a new `runs/` directory and leaves `outputs/` untouched.")

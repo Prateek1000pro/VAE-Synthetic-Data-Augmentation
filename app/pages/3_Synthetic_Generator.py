@@ -14,11 +14,11 @@ from components.shared import (
     images_to_grid_png,
     init_page,
     invalidate_run_state,
-    load_vae_pair_by_paths,
     render_run_selector,
+    verify_and_load_run_vae,
 )
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
-from vae_aug.generation.sampler import generate_from_cached_latents, infer_latent_dim, sample_from_prior
+from vae_aug.generation.sampler import generate_from_cached_latents, sample_from_prior
 
 init_page("Synthetic Generator", page_icon="✨")
 
@@ -38,9 +38,6 @@ if selected_run is None:
     st.error("No runs with saved VAE encoder/decoder models found in registry.")
     st.stop()
 
-vae_info = get_run_vae_info(selected_run)
-assert vae_info is not None
-enc_path, dec_path, enc_hash = vae_info
 invalidate_run_state(
     selected_run["run_id"],
     "synth_gen_active_run_id",
@@ -57,8 +54,28 @@ render_page_header(
 st.sidebar.markdown("---")
 mode = st.sidebar.radio("Generation Mode", ["Class-Conditioned (Latent Perturbation)", "Random Prior N(0, σ²I)"])
 seed = int(st.sidebar.number_input("Random Seed", 0, 99999, 42))
-_encoder, decoder = load_vae_pair_by_paths(enc_path, dec_path, cache_key=enc_hash)
-latent_dim = infer_latent_dim(decoder)
+
+try:
+    _encoder, decoder, vae_meta = verify_and_load_run_vae(selected_run)
+except (FileNotFoundError, ValueError, OSError, RuntimeError) as exc:
+    render_callout(
+        f"Could not validate or load VAE checkpoints for `{selected_run['run_id']}`: {exc}",
+        tone="danger",
+        title="Checkpoint Load Error",
+    )
+    st.stop()
+
+if vae_meta["hash_status"] == "METADATA_MISSING":
+    render_callout(
+        f"Checkpoint hash metadata is missing for role(s) {vae_meta['missing_hash_roles']}. Loaded in legacy compatibility mode (integrity not verified against manifest).",
+        tone="warning",
+        title="Hash Metadata Missing",
+    )
+
+enc_path = vae_meta["encoder_path"]
+dec_path = vae_meta["decoder_path"]
+enc_hash = vae_meta["pair_cache_key"]
+latent_dim = int(vae_meta["latent_dim"])
 
 if mode.startswith("Class-Conditioned"):
     digits = sorted(st.sidebar.multiselect("Digits to generate", list(range(10)), default=list(range(10))))

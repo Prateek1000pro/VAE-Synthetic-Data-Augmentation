@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -110,18 +111,102 @@ def get_run_mnist_splits(run: Dict[str, Any]) -> Dict[str, Any]:
     return {**splits, "resolved_split_config": split_cfg}
 
 
+def _compute_vae_pair_cache_key(encoder_path: str, decoder_path: str) -> str:
+    """Computes a combined content SHA-256 prefix covering BOTH encoder and decoder files."""
+    enc_sha = sha256_file(Path(encoder_path))
+    dec_sha = sha256_file(Path(decoder_path))
+    return hashlib.sha256(f"{enc_sha}:{dec_sha}".encode("utf-8")).hexdigest()[:16]
+
+
+def _extract_expected_model_hash(run: Dict[str, Any], roles: tuple[str, ...]) -> str | None:
+    for m in run.get("models", []):
+        if isinstance(m, dict) and m.get("role", "") in roles:
+            expected = m.get("sha256") or m.get("sha256_prefix")
+            if isinstance(expected, str) and expected.strip():
+                return expected.strip().lower()
+    return None
+
+
 @st.cache_resource(show_spinner="Loading VAE models...")
 def load_vae_pair(source: str = "corrected") -> Tuple[Any, Any]:
     base = REPO_ROOT / "outputs" / ("corrected_experiment/models" if source == "corrected" else "results")
-    return load_vae_pair_by_paths(str(base / "vae_encoder.keras"), str(base / "vae_decoder.keras"))
+    enc_p = str(base / "vae_encoder.keras")
+    dec_p = str(base / "vae_decoder.keras")
+    return load_vae_pair_by_paths(enc_p, dec_p, cache_key=_compute_vae_pair_cache_key(enc_p, dec_p))
 
 
 @st.cache_resource(show_spinner="Loading VAE checkpoint...")
 def load_vae_pair_by_paths(encoder_path: str, decoder_path: str, cache_key: str = "") -> Tuple[Any, Any]:
     """Loads any archived or newly created VAE encoder/decoder pair with content caching."""
+    effective_key = cache_key or _compute_vae_pair_cache_key(encoder_path, decoder_path)
+    _ = effective_key  # Included in Streamlit cache key alongside paths
     enc = load_legacy_keras_model(encoder_path)
     dec = load_legacy_keras_model(decoder_path)
     return enc, dec
+
+
+def verify_and_load_run_vae(run: Dict[str, Any]) -> Tuple[Any, Any, Dict[str, Any]]:
+    """Verifies manifest hashes & pair compatibility, then loads a run's VAE checkpoints.
+
+    Never silently loads a checkpoint whose actual SHA-256 disagrees with manifest
+    metadata. Explicitly marks legacy manifests without hash metadata as
+    ``METADATA_MISSING`` rather than claiming verified integrity.
+    """
+    pair = find_run_vae_paths(run, repo_root=REPO_ROOT)
+    if pair is None:
+        raise FileNotFoundError(
+            f"Run '{run.get('run_id', '<unknown>')}' does not contain readable VAE encoder/decoder checkpoints."
+        )
+    enc_p, dec_p = pair
+    enc_sha = sha256_file(enc_p)
+    dec_sha = sha256_file(dec_p)
+    pair_key = hashlib.sha256(f"{enc_sha}:{dec_sha}".encode("utf-8")).hexdigest()[:16]
+
+    exp_enc = _extract_expected_model_hash(run, ("vae_encoder", "vae_encoder_copy"))
+    exp_dec = _extract_expected_model_hash(run, ("vae_decoder", "vae_decoder_copy"))
+    missing_roles: list[str] = []
+
+    if exp_enc is None:
+        missing_roles.append("vae_encoder")
+    elif not enc_sha.startswith(exp_enc):
+        raise ValueError(
+            f"Encoder checkpoint SHA-256 mismatch for run '{run.get('run_id', '<unknown>')}': "
+            f"expected prefix {exp_enc[:12]}, got {enc_sha[:12]}."
+        )
+
+    if exp_dec is None:
+        missing_roles.append("vae_decoder")
+    elif not dec_sha.startswith(exp_dec):
+        raise ValueError(
+            f"Decoder checkpoint SHA-256 mismatch for run '{run.get('run_id', '<unknown>')}': "
+            f"expected prefix {exp_dec[:12]}, got {dec_sha[:12]}."
+        )
+
+    hash_status = "METADATA_MISSING" if missing_roles else "VERIFIED"
+    encoder, decoder = load_vae_pair_by_paths(str(enc_p), str(dec_p), cache_key=pair_key)
+    latent_dim = infer_latent_dim(decoder)
+
+    # Validate encoder output latent dimension matches decoder input dimension upfront
+    enc_out = getattr(encoder, "output_shape", None)
+    if isinstance(enc_out, list) and len(enc_out) >= 1 and isinstance(enc_out[0], (list, tuple)) and len(enc_out[0]) == 2:
+        enc_ld = enc_out[0][-1]
+        if isinstance(enc_ld, int) and enc_ld != latent_dim:
+            raise ValueError(
+                f"Incompatible VAE checkpoint pair: encoder latent_dim ({enc_ld}) != decoder input_dim ({latent_dim})."
+            )
+
+    return encoder, decoder, {
+        "encoder_path": str(enc_p),
+        "decoder_path": str(dec_p),
+        "encoder_sha256": enc_sha,
+        "decoder_sha256": dec_sha,
+        "encoder_sha256_prefix": enc_sha[:12],
+        "decoder_sha256_prefix": dec_sha[:12],
+        "pair_cache_key": pair_key,
+        "latent_dim": int(latent_dim),
+        "hash_status": hash_status,
+        "missing_hash_roles": missing_roles,
+    }
 
 
 @st.cache_data(show_spinner="Caching per-class latent encodings (one-time per VAE)...")
@@ -250,19 +335,57 @@ def render_run_selector(
 
 
 def get_run_vae_info(run: Dict[str, Any]) -> Tuple[str, str, str] | None:
-    """Returns (encoder_path, decoder_path, encoder_sha256_prefix) for a selected run."""
+    """Returns (encoder_path, decoder_path, combined_pair_sha256_prefix) for a selected run."""
     pair = find_run_vae_paths(run, repo_root=REPO_ROOT)
     if pair is None:
         return None
     enc_p, dec_p = pair
-    return str(enc_p), str(dec_p), sha256_file(enc_p)[:12]
+    return str(enc_p), str(dec_p), _compute_vae_pair_cache_key(str(enc_p), str(dec_p))
+
+
+def resolve_candidate_positions(metadata_df: pd.DataFrame, num_images: int) -> np.ndarray:
+    """Safely maps metadata rows to validated image array positions in ``[0, num_images)``."""
+    if num_images < 0:
+        raise ValueError(f"num_images must be non-negative, got {num_images}.")
+    if len(metadata_df) == 0:
+        return np.empty((0,), dtype=np.int64)
+    if "candidate_index" not in metadata_df.columns:
+        if len(metadata_df) > num_images:
+            raise ValueError(
+                f"Candidate metadata has {len(metadata_df)} rows but only {num_images} images exist."
+            )
+        return np.arange(len(metadata_df), dtype=np.int64)
+
+    cidx = metadata_df["candidate_index"]
+    if cidx.isna().any():
+        raise ValueError("candidate_metadata['candidate_index'] contains missing (NaN) values.")
+    if not np.issubdtype(cidx.dtype, np.integer):
+        raise ValueError(f"candidate_metadata['candidate_index'] must be integer dtype, got {cidx.dtype}.")
+    vals = cidx.to_numpy(dtype=np.int64)
+    if np.any(vals < 0):
+        raise ValueError("candidate_metadata['candidate_index'] contains negative values.")
+    if len(np.unique(vals)) != len(vals):
+        raise ValueError("candidate_metadata['candidate_index'] contains duplicate indices.")
+    if np.any(vals >= num_images):
+        raise ValueError(
+            f"candidate_metadata['candidate_index'] contains out-of-range index "
+            f"(max={int(vals.max())}, image_count={num_images})."
+        )
+    return vals
 
 
 @st.cache_data(show_spinner=False)
 def load_candidates_from_paths(images_path: str, labels_path: str, metadata_path: str) -> Tuple[np.ndarray, np.ndarray, pd.DataFrame]:
-    imgs = np.load(images_path)
-    lbls = np.load(labels_path)
+    imgs = np.load(images_path, allow_pickle=False)
+    lbls = np.load(labels_path, allow_pickle=False)
     df = pd.read_csv(metadata_path)
+    if len(imgs) != len(lbls):
+        raise ValueError(f"Candidate images ({len(imgs)}) and labels ({len(lbls)}) lengths differ.")
+    if len(df) != len(imgs):
+        raise ValueError(
+            f"Candidate metadata rows ({len(df)}) do not match image array length ({len(imgs)})."
+        )
+    resolve_candidate_positions(df, len(imgs))
     return imgs, lbls, df
 
 

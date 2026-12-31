@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from components.shared import init_page, render_run_selector
+from components.shared import init_page, invalidate_run_state, render_run_selector
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
 from vae_aug.visualization.plotly_charts import (
     make_accuracy_bar_chart,
@@ -186,11 +186,14 @@ if run.get("multiseed_paired_tests"):
             title="Statistical Power Caveat",
         )
 
-# Optional per-seed inspection for new schema v1.1 runs
+# Optional per-seed inspection for new schema v1.1 / v1.2 runs
+invalidate_run_state(run["run_id"], "cmp_active_run_id", ["cmp_seed_selector"])
 per_seed = run.get("per_seed_results", {})
 selected_seed_entry = None
 if per_seed:
     seed_keys = sorted(per_seed.keys(), key=lambda x: int(x) if str(x).isdigit() else x)
+    if st.session_state.get("cmp_seed_selector") not in seed_keys:
+        st.session_state.pop("cmp_seed_selector", None)
     st.sidebar.markdown("---")
     chosen_seed = st.sidebar.selectbox("Inspect Seed", seed_keys, index=len(seed_keys) - 1, key="cmp_seed_selector")
     selected_seed_entry = per_seed[chosen_seed]

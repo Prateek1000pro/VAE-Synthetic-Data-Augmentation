@@ -46,10 +46,14 @@ with tab1:
         render_callout("No scored synthetic candidate metadata available for this run.", tone="info")
     else:
         _imgs, _lbls, meta_df = cand_bundle
-        cm = np.zeros((10, 10), dtype=np.int64)
         assigned = meta_df["assigned_label"].to_numpy(dtype=np.int64)
         predicted = meta_df["predicted_label"].to_numpy(dtype=np.int64)
-        np.add.at(cm, (assigned, predicted), 1)
+        if len(assigned) > 0:
+            n_classes = int(max(int(assigned.max()), int(predicted.max())) + 1)
+            cm = np.zeros((n_classes, n_classes), dtype=np.int64)
+            np.add.at(cm, (assigned, predicted), 1)
+        else:
+            cm = np.zeros((0, 0), dtype=np.int64)
         off_diag = int(cm.sum() - np.trace(cm))
         agree_pct = float(np.trace(cm) / cm.sum() * 100.0) if cm.sum() else 0.0
 
@@ -98,6 +102,15 @@ with tab2:
 with tab3:
     fs = (cand_run or {}).get("filtering_summary", {}).get("per_class")
     if fs:
+        cand_id = cand_run["run_id"]
+        if cand_id != selected_run["run_id"]:
+            render_callout(
+                f"Filtering summary is loaded from candidate run `{cand_id}` (separate from selected comparison run `{selected_run['run_id']}`).",
+                tone="info",
+                title="Candidate Source Run",
+            )
+        else:
+            st.caption(f"Source candidate run: `{cand_id}`")
         pc = pd.DataFrame(fs).T.sort_values("retention_rate_pct")
         worst = pc.iloc[0]
         best = pc.iloc[-1]

@@ -12,8 +12,8 @@ from components.shared import (
     images_to_grid_png,
     init_page,
     invalidate_run_state,
-    load_vae_pair_by_paths,
     render_run_selector,
+    verify_and_load_run_vae,
 )
 from components.theme import (
     render_callout,
@@ -23,7 +23,7 @@ from components.theme import (
     render_section_header,
 )
 from vae_aug.evaluation.generative import compute_mse, compute_psnr, compute_ssim_batch
-from vae_aug.generation.sampler import infer_latent_dim, interpolate_latents, reconstruct_images, traverse_latent_dimension
+from vae_aug.generation.sampler import interpolate_latents, reconstruct_images, traverse_latent_dimension
 
 init_page("VAE Studio", page_icon="🎨")
 
@@ -37,17 +37,25 @@ if selected_run is None:
     st.error("No runs with saved VAE encoder/decoder models found in registry.")
     st.stop()
 
-vae_info = get_run_vae_info(selected_run)
-assert vae_info is not None
-enc_path, dec_path, enc_hash = vae_info
 invalidate_run_state(selected_run["run_id"], "vae_studio_active_run_id", ["vae_trav_dim"])
 
 st.sidebar.markdown("---")
 use_mean = st.sidebar.toggle("Deterministic reconstruction (z_mean)", value=True, help="Toggle off to observe stochastic sampling noise.")
 seed = st.sidebar.number_input("Seed (when stochastic)", min_value=0, max_value=9999, value=42)
 
-encoder, decoder = load_vae_pair_by_paths(enc_path, dec_path, cache_key=enc_hash)
-latent_dim = infer_latent_dim(decoder)
+try:
+    encoder, decoder, vae_meta = verify_and_load_run_vae(selected_run)
+except (FileNotFoundError, ValueError, OSError, RuntimeError) as exc:
+    render_callout(
+        f"Could not validate or load VAE checkpoints for `{selected_run['run_id']}`: {exc}",
+        tone="danger",
+        title="Checkpoint Load Error",
+    )
+    st.stop()
+
+enc_hash = vae_meta["encoder_sha256_prefix"]
+dec_hash = vae_meta["decoder_sha256_prefix"]
+latent_dim = int(vae_meta["latent_dim"])
 
 render_page_header(
     title="VAE Studio",
@@ -55,6 +63,13 @@ render_page_header(
     eyebrow=f"MODEL INSPECTION · {selected_run['run_id']} · {latent_dim}D",
     badge_key=selected_run.get("integrity_badge"),
 )
+
+if vae_meta["hash_status"] == "METADATA_MISSING":
+    render_callout(
+        f"Checkpoint hash metadata is missing for role(s) {vae_meta['missing_hash_roles']} in this manifest. Loaded in legacy compatibility mode (integrity not verified against manifest).",
+        tone="warning",
+        title="Hash Metadata Missing",
+    )
 
 with st.expander("Architecture & Checkpoint Metadata", expanded=False):
     render_flow_diagram([
@@ -68,7 +83,7 @@ with st.expander("Architecture & Checkpoint Metadata", expanded=False):
         "Sigmoid (28×28×1)",
     ])
     c1, c2, c3 = st.columns(3)
-    c1.caption(f"**Encoder SHA-256:** `{enc_hash}`")
+    c1.caption(f"**Enc / Dec SHA-256:** `{enc_hash}` / `{dec_hash}` ({vae_meta['hash_status']})")
     c2.caption(f"**Split:** {selected_run.get('split', '—')}")
     c3.caption(f"**Latent Dimension:** `{latent_dim}D` · Loss: Spatial-sum BCE + KL")
 

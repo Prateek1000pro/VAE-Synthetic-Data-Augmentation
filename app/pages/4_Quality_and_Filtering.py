@@ -11,6 +11,7 @@ from components.shared import (
     images_to_grid_png,
     init_page,
     render_run_selector,
+    resolve_candidate_positions,
 )
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
 from vae_aug.generation.filtering import apply_filter_metadata, sweep_confidence_thresholds
@@ -39,8 +40,18 @@ render_page_header(
     badge_key=selected_run.get("integrity_badge"),
 )
 
-bundle = get_run_candidates(selected_run)
-assert bundle is not None
+try:
+    bundle = get_run_candidates(selected_run)
+except (FileNotFoundError, ValueError, OSError) as exc:
+    render_callout(
+        f"Could not validate or load candidate arrays for `{selected_run['run_id']}`: {exc}",
+        tone="danger",
+        title="Candidate Data Error",
+    )
+    st.stop()
+if bundle is None:
+    render_callout(f"Candidate files are unavailable for `{selected_run['run_id']}`.", tone="warning")
+    st.stop()
 cand_imgs, _cand_lbls, raw_meta = bundle
 
 _GENERATIVE_REPORT_RUN_IDS = ("corrected_v2_seed42", "exp_a_filtered_seed42")
@@ -113,22 +124,28 @@ with st.container(border=True):
 render_section_header("Accepted vs. Rejected Gallery", "Visual inspection under the active filtering rule")
 preview_digit = st.selectbox("Filter preview by assigned digit", ["All"] + [str(i) for i in range(10)], index=0)
 sub = df_filt if preview_digit == "All" else df_filt[df_filt["assigned_label"] == int(preview_digit)]
-acc_idx = sub[sub["accepted"]]["candidate_index"].head(10).tolist()
-rej_idx = sub[~sub["accepted"]]["candidate_index"].head(10).tolist()
+acc_sub = sub[sub["accepted"]].head(10)
+rej_sub = sub[~sub["accepted"]].head(10)
+try:
+    acc_pos = resolve_candidate_positions(acc_sub, len(cand_imgs)).tolist()
+    rej_pos = resolve_candidate_positions(rej_sub, len(cand_imgs)).tolist()
+except ValueError as exc:
+    render_callout(f"Invalid candidate index mapping: {exc}", tone="danger", title="Gallery Index Error")
+    acc_pos, rej_pos = [], []
 
 p1, p2 = st.columns(2)
 with p1:
     with st.container(border=True):
-        st.markdown(f"**Accepted Samples**  <span class='vl-mono-pill'>{len(acc_idx)} shown</span>", unsafe_allow_html=True)
-        if acc_idx:
-            st.image(images_to_grid_png(cand_imgs[acc_idx], cols=5, scale=3), width="stretch")
+        st.markdown(f"**Accepted Samples**  <span class='vl-mono-pill'>{len(acc_pos)} shown</span>", unsafe_allow_html=True)
+        if acc_pos:
+            st.image(images_to_grid_png(cand_imgs[acc_pos], cols=5, scale=3), width="stretch")
         else:
             st.caption("None accepted under current rule.")
 with p2:
     with st.container(border=True):
-        st.markdown(f"**Rejected Samples**  <span class='vl-mono-pill'>{len(rej_idx)} shown</span>", unsafe_allow_html=True)
-        if rej_idx:
-            st.image(images_to_grid_png(cand_imgs[rej_idx], cols=5, scale=3), width="stretch")
+        st.markdown(f"**Rejected Samples**  <span class='vl-mono-pill'>{len(rej_pos)} shown</span>", unsafe_allow_html=True)
+        if rej_pos:
+            st.image(images_to_grid_png(cand_imgs[rej_pos], cols=5, scale=3), width="stretch")
         else:
             st.caption("None rejected under current rule.")
 

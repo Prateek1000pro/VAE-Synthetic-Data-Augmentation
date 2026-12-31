@@ -14,6 +14,7 @@ from components.shared import (
     init_page,
     invalidate_run_state,
     render_run_selector,
+    verify_and_load_run_vae,
 )
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
 from vae_aug.registry.manager import resolve_run_split_config
@@ -50,11 +51,24 @@ if use_precomputed:
     random_state = 42
     split_note = selected_run.get("split", "54k / 6k / 10k stratified")
 else:
-    vae_info = get_run_vae_info(selected_run)
-    if vae_info is None:
-        render_callout(f"Run `{run_id}` is missing readable VAE checkpoints.", tone="danger", title="Checkpoint Unavailable")
+    try:
+        _enc, _dec, vae_meta = verify_and_load_run_vae(selected_run)
+    except (FileNotFoundError, ValueError, OSError, RuntimeError) as exc:
+        render_callout(
+            f"Could not validate or load VAE checkpoints for `{run_id}`: {exc}",
+            tone="danger",
+            title="Checkpoint Load Error",
+        )
         st.stop()
-    enc_path, dec_path, enc_hash = vae_info
+    if vae_meta["hash_status"] == "METADATA_MISSING":
+        render_callout(
+            f"Checkpoint hash metadata is missing for role(s) {vae_meta['missing_hash_roles']}. Loaded in legacy compatibility mode (integrity not verified against manifest).",
+            tone="warning",
+            title="Hash Metadata Missing",
+        )
+    enc_path = vae_meta["encoder_path"]
+    dec_path = vae_meta["decoder_path"]
+    pair_key = vae_meta["pair_cache_key"]
     try:
         split_cfg = resolve_run_split_config(selected_run)
         if split_cfg["seed"] is None or split_cfg["val_size"] is None:
@@ -74,20 +88,24 @@ else:
             render_callout(str(exc), tone="danger", title="Invalid Run Split Metadata")
             st.stop()
 
-    enc_data = get_run_latent_encodings(
-        encoder_path=enc_path,
-        decoder_path=dec_path,
-        encoder_hash=enc_hash,
-        val_size=val_size,
-        seed=seed,
-        stratify=stratify,
-    )
+    try:
+        enc_data = get_run_latent_encodings(
+            encoder_path=enc_path,
+            decoder_path=dec_path,
+            encoder_hash=pair_key,
+            val_size=val_size,
+            seed=seed,
+            stratify=stratify,
+        )
+    except (FileNotFoundError, ValueError, OSError, RuntimeError) as exc:
+        render_callout(f"Failed to encode latent representations for `{run_id}`: {exc}", tone="danger", title="Latent Encoding Error")
+        st.stop()
     z_mean = enc_data["z_mean"]
     labels = enc_data["labels"]
     latent_dim = int(enc_data["latent_dim"])
     kl_diag = enc_data["kl_diagnostics"]
     clust = enc_data["cluster_metrics"]
-    cache_id = f"{run_id}_{enc_hash}_{val_size}_{seed}"
+    cache_id = f"{run_id}_{pair_key}_{val_size}_{seed}"
     random_state = seed
     split_note = f"seed={seed}, val_size={val_size}, stratified={stratify}"
 
@@ -102,7 +120,7 @@ if badge == "LEGACY_CONFOUNDED" and use_precomputed:
     render_callout("Archived confounded run — validation leakage affected the original pipeline.", tone="warning", title="Archived Run Warning")
 
 st.sidebar.markdown("---")
-method = st.sidebar.selectbox("Projection Method", ["PCA", "t-SNE", "UMAP"], index=0)
+method = st.sidebar.selectbox("Projection Method", ["PCA", "t-SNE", "UMAP"], index=0, key="latent_selected_method")
 selected_digits = st.sidebar.multiselect("Highlight / filter digits", list(range(10)), default=list(range(10)))
 
 mask = np.isin(labels, selected_digits)

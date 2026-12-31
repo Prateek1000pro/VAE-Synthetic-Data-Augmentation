@@ -126,18 +126,20 @@ def test_page2_run_selection_and_archived_warning():
 
 # --- Dynamic Latent Dimensions Across Frontend ---
 def test_no_hardcoded_16d_traversal_or_prior_in_frontend():
+    shared = (APP_DIR / "components" / "shared.py").read_text(encoding="utf-8")
     p1 = (APP_DIR / "pages" / "1_VAE_Studio.py").read_text(encoding="utf-8")
     p2 = (APP_DIR / "pages" / "2_Latent_Space_Explorer.py").read_text(encoding="utf-8")
     p3 = (APP_DIR / "pages" / "3_Synthetic_Generator.py").read_text(encoding="utf-8")
 
-    assert "infer_latent_dim" in p1
+    assert "infer_latent_dim" in shared
+    assert ("infer_latent_dim" in p1) or ("verify_and_load_run_vae" in p1)
     assert 'st.slider("Latent dimension (z_i)", 0, 15, 0)' not in p1
     assert "16D" not in p1
 
     assert "16D" not in p2
     assert "get_run_latent_encodings" in p2
 
-    assert "infer_latent_dim" in p3
+    assert ("infer_latent_dim" in p3) or ("verify_and_load_run_vae" in p3)
     assert "latent_dim=16" not in p3
 
 
