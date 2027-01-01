@@ -1,0 +1,54 @@
+# Local Fly.io configuration template for VAE LAB (read-only production mode).
+# NOT deployed. Replace `app` with your unique Fly.io app name before any future launch,
+# and verify schema keys with `fly config validate` once flyctl is available.
+
+app = "vae-lab-placeholder"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  VAE_LAB_ENV = "production"
+  ENABLE_TRAINING = "false"
+  LOG_LEVEL = "INFO"
+  KERAS_HOME = "/home/vaelab/.cache/keras"
+  STREAMLIT_SERVER_HEADLESS = "true"
+  STREAMLIT_SERVER_ADDRESS = "0.0.0.0"
+  STREAMLIT_SERVER_PORT = "8501"
+  STREAMLIT_BROWSER_GATHER_USAGE_STATS = "false"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 2
+  memory = "4gb"
+
+# Fly.io [mounts] supports only `source` and `destination` (no native TOML read_only flag).
+# Keep volume contents owned by root:root (dirs 0755, files 0644) so non-root runtime user
+# `vaelab` (UID 10001) has OS-enforced read-only access (r-x dirs / r-- files, zero writes).
+# One Fly Volume attaches to one Machine -> single-Machine topology.
+[mounts]
+  source = "vae_lab_outputs"
+  destination = "/app/outputs"
+
+[http_service]
+  internal_port = 8501
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  # Streamlit uses long-lived WebSocket connections (/_stcore/stream), so track connections.
+  [http_service.concurrency]
+    type = "connections"
+    hard_limit = 50
+    soft_limit = 25
+
+  # Service-level health check (stops Fly Proxy routing traffic if unhealthy).
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/_stcore/health"
+    protocol = "http"

@@ -7,6 +7,7 @@ import streamlit as st
 
 from components.shared import REPO_ROOT, get_registry, init_page, render_badge
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
+from vae_aug.config import is_training_enabled
 from vae_aug.health import build_health_report
 from vae_aug.registry.manager import verify_baseline_manifest, write_registry_index
 
@@ -29,8 +30,9 @@ render_kpi_row([
     {"label": "Index Schema", "value": f"v{registry.get('schema_version', '1.0')}", "delta": "registry/index.json"},
 ])
 
+training_enabled = is_training_enabled()
 c_top1, c_top2 = st.columns(2)
-if c_top1.button("Refresh Registry Index", type="primary"):
+if c_top1.button("Refresh Registry Index", type="primary", disabled=not training_enabled):
     try:
         write_registry_index(repo_root=REPO_ROOT)
         get_registry.clear()
@@ -38,6 +40,8 @@ if c_top1.button("Refresh Registry Index", type="primary"):
         render_callout(f"Failed to refresh `registry/index.json`: {exc}", tone="danger", title="Registry Refresh Failed")
     else:
         render_callout("Refreshed `registry/index.json` (read-only scan of outputs/ and runs/).", tone="success")
+if not training_enabled:
+    c_top1.caption("Registry refresh disabled in read-only deployment mode.")
 
 if c_top2.button("Verify Frozen Baseline SHA-256"):
     try:
