@@ -69,3 +69,120 @@ jobs:
       - name: Verify container production defaults and imports
         run: |
           docker run --rm --entrypoint python vae-lab:ci -c "import os, vae_aug, config, models.vae, models.cnn, tensorflow as tf; assert os.environ['VAE_LAB_ENV'] == 'production'; assert os.environ['ENABLE_TRAINING'] == 'false'; assert hasattr(models.vae, 'Sampling'); assert tf.keras.utils.get_registered_object('models.vae>Sampling') is models.vae.Sampling; print('Docker production defaults and legacy Sampling import OK')"
+
+  docker-runtime:
+    runs-on: ubuntu-24.04
+    needs: [test, dependency-audit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build Docker image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          push: false
+          tags: vae-lab:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Prepare temporary read-only outputs mount
+        run: |
+          RO_DIR="${RUNNER_TEMP}/vaelab-ro-outputs"
+          sudo rm -rf "${RO_DIR}"
+          sudo mkdir -p "${RO_DIR}"
+          printf 'vaelab-ro-marker\n' | sudo tee "${RO_DIR}/_ro_marker.txt" > /dev/null
+          sudo chown -R root:root "${RO_DIR}"
+          sudo chmod 0755 "${RO_DIR}"
+          sudo chmod 0644 "${RO_DIR}/_ro_marker.txt"
+          MARKER_SHA256="$(sha256sum "${RO_DIR}/_ro_marker.txt" | awk '{print $1}')"
+          echo "RO_DIR=${RO_DIR}" >> "${GITHUB_ENV}"
+          echo "MARKER_SHA256=${MARKER_SHA256}" >> "${GITHUB_ENV}"
+          echo "Prepared temporary read-only mount at ${RO_DIR} (sha256=${MARKER_SHA256})"
+      - name: Start container and verify health & root HTTP
+        run: |
+          docker run -d \
+            --name vae-lab-runtime \
+            -p 127.0.0.1:8501:8501 \
+            -v "${RO_DIR}:/app/outputs:ro" \
+            vae-lab:ci
+          HEALTHY=0
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 5 http://127.0.0.1:8501/_stcore/health; then
+              echo ""
+              echo "Health endpoint ready on attempt ${i}/30"
+              HEALTHY=1
+              break
+            fi
+            if ! docker ps -q --filter "name=^/vae-lab-runtime$" | grep -q .; then
+              echo "ERROR: Container exited unexpectedly before becoming healthy."
+              docker ps -a --filter "name=^/vae-lab-runtime$"
+              docker logs vae-lab-runtime || true
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ "${HEALTHY}" -ne 1 ]; then
+            echo "ERROR: Streamlit health endpoint did not become ready within 60s."
+            docker ps -a --filter "name=^/vae-lab-runtime$"
+            docker logs vae-lab-runtime || true
+            exit 1
+          fi
+          ROOT_CODE="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8501/)"
+          echo "Root HTTP status: ${ROOT_CODE}"
+          if [ "${ROOT_CODE}" != "200" ]; then
+            echo "ERROR: Expected HTTP 200 from root URL, got ${ROOT_CODE}"
+            docker logs vae-lab-runtime || true
+            exit 1
+          fi
+      - name: Verify non-root UID, production config, port 8501, and read-only mount
+        run: |
+          ACTUAL_UID="$(docker exec vae-lab-runtime id -u)"
+          echo "Effective container UID: ${ACTUAL_UID}"
+          if [ "${ACTUAL_UID}" != "10001" ]; then
+            echo "ERROR: Expected effective UID 10001, got ${ACTUAL_UID}"
+            exit 1
+          fi
+          docker exec vae-lab-runtime python -c "import os, socket; assert os.environ['VAE_LAB_ENV'] == 'production', os.environ.get('VAE_LAB_ENV'); assert os.environ['ENABLE_TRAINING'] == 'false', os.environ.get('ENABLE_TRAINING'); s = socket.create_connection(('127.0.0.1', 8501), timeout=5); s.close(); print('Production env defaults and TCP port 8501 verified')"
+          MARKER_CONTENT="$(docker exec vae-lab-runtime cat /app/outputs/_ro_marker.txt)"
+          if [ "${MARKER_CONTENT}" != "vaelab-ro-marker" ]; then
+            echo "ERROR: Unexpected marker content: ${MARKER_CONTENT}"
+            exit 1
+          fi
+          echo "Read check OK: marker file readable by UID 10001"
+          if docker exec vae-lab-runtime sh -c 'touch /app/outputs/_should_fail_create' 2>/dev/null; then
+            echo "ERROR: UID 10001 unexpectedly created a file in read-only /app/outputs!"
+            exit 1
+          fi
+          echo "Write-create denial verified: UID 10001 cannot create files in /app/outputs"
+          if docker exec vae-lab-runtime sh -c 'echo tamper >> /app/outputs/_ro_marker.txt' 2>/dev/null; then
+            echo "ERROR: UID 10001 unexpectedly modified /app/outputs/_ro_marker.txt!"
+            exit 1
+          fi
+          echo "Write-modify denial verified: UID 10001 cannot modify /app/outputs/_ro_marker.txt"
+          if docker exec vae-lab-runtime test -e /app/outputs/_should_fail_create; then
+            echo "ERROR: Unexpected file /app/outputs/_should_fail_create exists!"
+            exit 1
+          fi
+          AFTER_SHA256="$(sha256sum "${RO_DIR}/_ro_marker.txt" | awk '{print $1}')"
+          if [ "${AFTER_SHA256}" != "${MARKER_SHA256}" ]; then
+            echo "ERROR: Marker SHA-256 changed (${MARKER_SHA256} -> ${AFTER_SHA256})!"
+            exit 1
+          fi
+          echo "Marker SHA-256 unchanged after read-only tests: ${AFTER_SHA256}"
+      - name: Capture image size and idle/startup resource observation
+        run: |
+          IMAGE_BYTES="$(docker image inspect vae-lab:ci --format='{{.Size}}')"
+          python3 -c "b=${IMAGE_BYTES}; print(f'Docker image vae-lab:ci size: {b} bytes ({b / (1024**2):.1f} MiB / {b / (1024**3):.2f} GiB)')"
+          echo "=== Container idle/startup resource observation (NOT peak memory or full workload benchmark) ==="
+          docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}\t{{.PIDs}}' vae-lab-runtime
+      - name: Print container logs on failure
+        if: failure()
+        run: docker logs vae-lab-runtime || true
+      - name: Clean up container and temporary read-only mount
+        if: always()
+        run: |
+          docker rm -f vae-lab-runtime || true
+          if [ -n "${RO_DIR:-}" ] && [ -d "${RO_DIR}" ]; then
+            sudo rm -rf "${RO_DIR}"
+          fi
