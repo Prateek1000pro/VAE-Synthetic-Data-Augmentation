@@ -33,6 +33,7 @@ COPY src/ ./src/
 COPY app/ ./app/
 COPY configs/ ./configs/
 COPY scripts/ ./scripts/
+COPY config.py ./
 COPY models/ ./models/
 COPY registry/ ./registry/
 COPY .streamlit/ ./.streamlit/

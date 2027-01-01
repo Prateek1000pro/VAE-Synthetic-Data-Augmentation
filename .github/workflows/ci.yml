@@ -61,4 +61,4 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Verify container production defaults and imports
         run: |
-          docker run --rm --entrypoint python vae-lab:ci -c "import os, vae_aug; assert os.environ['VAE_LAB_ENV'] == 'production'; assert os.environ['ENABLE_TRAINING'] == 'false'; print('Docker production defaults OK')"
+          docker run --rm --entrypoint python vae-lab:ci -c "import os, vae_aug, config, models.vae, models.cnn, tensorflow as tf; assert os.environ['VAE_LAB_ENV'] == 'production'; assert os.environ['ENABLE_TRAINING'] == 'false'; assert hasattr(models.vae, 'Sampling'); assert tf.keras.utils.get_registered_object('models.vae>Sampling') is models.vae.Sampling; print('Docker production defaults and legacy Sampling import OK')"
