@@ -208,3 +208,15 @@ def test_production_code_does_not_expose_pillow_imagemath_or_tiff_upload_paths()
         "Detected functionality that invalidates the temporary Pillow GHSA-rr9w-vmjp-9cg9 "
         "exception (reassess CVE-2026-137940 before proceeding):\n" + "\n".join(all_findings)
     )
+
+
+def test_streamlit_config_suppresses_browser_error_details():
+    import tomllib
+
+    cfg_path = REPO_ROOT / ".streamlit" / "config.toml"
+    cfg = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
+    # In Streamlit 1.69.0, boolean false is deprecated and maps to "stacktrace" (still exposes
+    # tracebacks in the browser). "none" keeps full details in server logs only.
+    assert cfg["client"]["showErrorDetails"] == "none"
+    assert cfg["client"]["toolbarMode"] == "minimal"
+    assert cfg["browser"]["gatherUsageStats"] is False
