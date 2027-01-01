@@ -172,6 +172,13 @@ def test_pages_1_and_3_handle_corrupted_checkpoint_gracefully(page_file: str, mo
     def _boom_load(_run):
         raise ValueError("Simulated corrupted checkpoint archive")
 
+    # Stub run-selector availability so this error-boundary test runs portably even
+    # in a fresh clone where Git-ignored .keras checkpoints are absent.
+    monkeypatch.setattr(
+        shared_mod,
+        "get_run_vae_info",
+        lambda _run: {"encoder_path": "mock_enc.keras", "decoder_path": "mock_dec.keras"},
+    )
     monkeypatch.setattr(shared_mod, "verify_and_load_run_vae", _boom_load)
     at = AppTest.from_file(str(APP_DIR / "pages" / page_file), default_timeout=60).run()
     assert len(at.exception) == 0

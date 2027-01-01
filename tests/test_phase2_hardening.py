@@ -8,6 +8,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from artifact_utils import (
+    CORRECTED_VAE_FILES,
+    EXP_A_CANDIDATE_FILES,
+    requires_artifacts,
+)
 from vae_aug.config import PlatformConfig, load_platform_config
 from vae_aug.generation.sampler import encode_per_class_latents, generate_from_cached_latents
 from vae_aug.models.vae import build_vae
@@ -112,9 +117,15 @@ def test_registry_selector_helpers_and_archive_labels():
     by_id = {r["run_id"]: r for r in idx["runs"]}
     assert "[ARCHIVED · CONFOUNDED]" in get_run_label(by_id["legacy_v1_archived"])
     assert "[ARCHIVED]" in get_run_label(by_id["corrected_v2_seed42"])
+    assert get_run_label({"run_id": "x", "display_name": "New", "read_only": False, "integrity_badge": "MULTI_SEED_VERIFIED"}).startswith("[NEW · MULTI-SEED]")
+
+
+@requires_artifacts(*CORRECTED_VAE_FILES, *EXP_A_CANDIDATE_FILES)
+def test_registry_selector_finds_local_run_artifacts():
+    idx = build_legacy_registry_index(repo_root=REPO_ROOT)
+    by_id = {r["run_id"]: r for r in idx["runs"]}
     assert find_run_vae_paths(by_id["corrected_v2_seed42"], repo_root=REPO_ROOT) is not None
     assert find_run_candidate_paths(by_id["exp_a_filtered_seed42"], repo_root=REPO_ROOT) is not None
-    assert get_run_label({"run_id": "x", "display_name": "New", "read_only": False, "integrity_badge": "MULTI_SEED_VERIFIED"}).startswith("[NEW · MULTI-SEED]")
 
 
 def test_vectorized_confusion_matrix_matches_iterrows():

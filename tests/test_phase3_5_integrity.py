@@ -11,6 +11,8 @@ import numpy as np
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from artifact_utils import EXP_A_CANDIDATE_FILES, requires_artifacts
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 APP_DIR = REPO_ROOT / "app"
 if str(APP_DIR) not in sys.path:
@@ -563,6 +565,7 @@ def test_accuracy_bar_chart_explicitly_labels_sd():
     assert "SD" not in fig2.layout.title.text
 
 
+@requires_artifacts(*EXP_A_CANDIDATE_FILES)
 def test_page4_generative_report_explicitly_labels_test_reference_fid():
     at = AppTest.from_file(str(APP_DIR / "pages" / "4_Quality_and_Filtering.py"), default_timeout=60).run()
     assert len(at.exception) == 0

@@ -11,7 +11,10 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from artifact_utils import format_missing_reason, missing_registry_artifact_files
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
+_MISSING_REGISTRY_ARTIFACTS = missing_registry_artifact_files(REPO_ROOT)
 APP_DIR = REPO_ROOT / "app"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
@@ -221,14 +224,13 @@ def test_health_report_ready_on_repo_and_degraded_on_empty_dir(tmp_path: Path, m
     monkeypatch.delenv("VAE_LAB_REGISTRY_DIR", raising=False)
     monkeypatch.delenv("VAE_LAB_ANALYSES_DIR", raising=False)
 
-    # Current repo has all historical artifacts hydrated
+    # Portable checks on repo root (app stays ok and read-only regardless of artifact hydration)
     rep = build_health_report(repo_root=REPO_ROOT, verify_hashes=False)
     assert rep["app_status"] == "ok"
-    assert rep["artifact_status"] == "ready"
     assert rep["training_enabled"] is False
     assert rep["feature_availability"]["model_training_lab"]["available"] is False
-    assert rep["feature_availability"]["vae_studio"]["available"] is True
     assert rep["registry"]["run_count"] == 4
+    assert rep["artifact_status"] in ("ready", "degraded")
 
     # Fresh empty directory -> app ok, artifacts missing
     empty_rep = build_health_report(repo_root=tmp_path, verify_hashes=False)
@@ -240,6 +242,22 @@ def test_health_report_ready_on_repo_and_degraded_on_empty_dir(tmp_path: Path, m
     # CLI health command succeeds on repo
     rc = cli_mod.main(["health"], repo_root=REPO_ROOT)
     assert rc == 0
+
+
+@pytest.mark.skipif(
+    bool(_MISSING_REGISTRY_ARTIFACTS),
+    reason=format_missing_reason(_MISSING_REGISTRY_ARTIFACTS, label="registered artifact(s)"),
+)
+def test_health_report_ready_with_local_artifacts(monkeypatch):
+    monkeypatch.setenv("VAE_LAB_ENV", "production")
+    monkeypatch.delenv("ENABLE_TRAINING", raising=False)
+    monkeypatch.delenv("VAE_LAB_REGISTRY_DIR", raising=False)
+    monkeypatch.delenv("VAE_LAB_ANALYSES_DIR", raising=False)
+
+    rep = build_health_report(repo_root=REPO_ROOT, verify_hashes=False)
+    assert rep["app_status"] == "ok"
+    assert rep["artifact_status"] == "ready"
+    assert rep["feature_availability"]["vae_studio"]["available"] is True
 
 
 # ==============================================================================

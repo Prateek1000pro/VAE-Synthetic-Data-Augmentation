@@ -5,7 +5,15 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import pytest
 from streamlit.testing.v1 import AppTest
+
+from artifact_utils import (
+    CORRECTED_VAE_FILES,
+    EXP_A_CANDIDATE_FILES,
+    LEGACY_VAE_FILES,
+    requires_artifacts,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 APP_DIR = REPO_ROOT / "app"
@@ -37,6 +45,7 @@ def test_kpi_css_vertical_layout_and_balanced_grids():
 
 
 # --- UX-M1: Page 2 run-scoped Projection Method selector stays in sync ---
+@requires_artifacts(*CORRECTED_VAE_FILES, *LEGACY_VAE_FILES)
 def test_page2_projection_selector_resets_on_run_switch():
     at = AppTest.from_file(str(APP_DIR / "pages" / "2_Latent_Space_Explorer.py"), default_timeout=90).run()
     assert len(at.exception) == 0
@@ -77,6 +86,13 @@ def test_kl_chart_uses_valid_hex_colors_no_numeric_specifiers():
 
 
 # --- UX-M3 & UX-L1: Page 5 Tab 3 has no literal backticks & no duplicate sidebar header ---
+def test_page5_source_has_no_duplicate_header_or_backticks():
+    p5_src = (APP_DIR / "pages" / "5_Class_Wise_Analysis.py").read_text(encoding="utf-8")
+    assert "show_context_header=False" in p5_src
+    assert "`{cand_id}`" not in p5_src.split("render_callout(", 1)[1].split(")", 1)[0]
+
+
+@requires_artifacts(*EXP_A_CANDIDATE_FILES)
 def test_page5_no_literal_backticks_and_single_workspace_context():
     p5_src = (APP_DIR / "pages" / "5_Class_Wise_Analysis.py").read_text(encoding="utf-8")
     assert "show_context_header=False" in p5_src

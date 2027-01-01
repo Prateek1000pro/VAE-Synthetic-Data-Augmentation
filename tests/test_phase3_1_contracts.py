@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 from scipy.linalg import sqrtm
 
+from artifact_utils import CORRECTED_VAE_FILES, requires_artifacts
 from vae_aug.config import (
     CNNConfig,
     DatasetConfig,
@@ -274,6 +275,9 @@ def test_sampler_dynamic_latent_dim_and_validation():
     inter, _ = interpolate_latents(enc8, dec8, x[0], x[1], steps=4)
     assert inter.shape == (4, 28, 28, 1)
 
+
+@requires_artifacts(*CORRECTED_VAE_FILES)
+def test_sampler_legacy_16d_mnist_checkpoint_compatibility():
     # Existing legacy 16D MNIST checkpoint compatibility (read-only)
     enc_leg = load_legacy_keras_model(str(REPO_ROOT / "outputs" / "corrected_experiment" / "models" / "vae_encoder.keras"))
     dec_leg = load_legacy_keras_model(str(REPO_ROOT / "outputs" / "corrected_experiment" / "models" / "vae_decoder.keras"))

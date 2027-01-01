@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from artifact_utils import format_missing_reason, missing_baseline_manifest_files
 from vae_aug.data.dataset import load_run_mnist_splits
 from vae_aug.registry.manager import (
     APPROVED_BASELINE_MODIFICATIONS,
@@ -103,6 +104,17 @@ def test_baseline_verification_invalid_expected_hash_reported(tmp_path: Path):
     assert report["hash_errors"][0]["path"] == "outputs/data.txt"
 
 
+_MISSING_BASELINE = missing_baseline_manifest_files(REPO_ROOT)
+
+
+def test_approved_baseline_modifications_allowlist():
+    assert set(APPROVED_BASELINE_MODIFICATIONS.keys()) == {".gitignore", "README.md"}
+
+
+@pytest.mark.skipif(
+    bool(_MISSING_BASELINE),
+    reason=format_missing_reason(_MISSING_BASELINE, label="baseline manifest artifact(s)"),
+)
 def test_real_repo_baseline_manifest_matches_allowlist():
     assert set(APPROVED_BASELINE_MODIFICATIONS.keys()) == {".gitignore", "README.md"}
     report = verify_baseline_manifest(repo_root=REPO_ROOT)

@@ -12,7 +12,16 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from artifact_utils import (
+    CORRECTED_VAE_FILES,
+    LEGACY_VAE_FILES,
+    format_missing_reason,
+    missing_baseline_manifest_files,
+    requires_artifacts,
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
+_MISSING_BASELINE = missing_baseline_manifest_files(REPO_ROOT)
 APP_DIR = REPO_ROOT / "app"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
@@ -103,6 +112,7 @@ def test_page6_mocked_success_and_index_warning(monkeypatch, tmp_path: Path):
 
 
 # --- Page 2: Registry Integration & Dynamic Latent Dim ---
+@requires_artifacts(*CORRECTED_VAE_FILES, *LEGACY_VAE_FILES)
 def test_page2_run_selection_and_archived_warning():
     at = AppTest.from_file(str(APP_DIR / "pages" / "2_Latent_Space_Explorer.py"), default_timeout=90).run()
     assert len(at.exception) == 0
@@ -243,6 +253,10 @@ def test_cli_run_id_validation_and_discovered_run(tmp_path: Path, capsys):
 
 
 # --- Page 8: Registry UI Polish (No Literal Backticks in HTML Callout) ---
+@pytest.mark.skipif(
+    bool(_MISSING_BASELINE),
+    reason=format_missing_reason(_MISSING_BASELINE, label="baseline manifest artifact(s)"),
+)
 def test_page8_renders_html_code_tags_without_literal_backticks():
     at = AppTest.from_file(str(APP_DIR / "pages" / "8_Model_Registry.py"), default_timeout=60).run()
     for b in at.button:
