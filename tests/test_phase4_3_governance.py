@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -78,3 +79,132 @@ def test_all_yaml_configs_parse_cleanly_with_existing_defaults_preserved():
     assert vae["filtering"]["confidence_threshold"] == 0.80
     assert exp_b["traditional_augmentation"]["horizontal_flip"] is False
     assert exp_b["traditional_augmentation"]["vertical_flip"] is False
+
+
+def test_ci_pillow_exception_is_narrowly_scoped_and_strict():
+    wf = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    audit_steps = wf["jobs"]["dependency-audit"]["steps"]
+    audit_cmd = "\n".join(str(s.get("run", "")) for s in audit_steps if "pip-audit" in str(s.get("run", "")))
+    assert "--strict" in audit_cmd
+    ignored = re.findall(r"--ignore-vuln\s+(\S+)", audit_cmd)
+    assert ignored == ["GHSA-rr9w-vmjp-9cg9"], (
+        f"Expected only the single temporary Pillow exception GHSA-rr9w-vmjp-9cg9, got: {ignored}"
+    )
+
+
+def _scan_py_for_pillow_risks(py_path: Path) -> list[str]:
+    """AST scan for ImageMath imports/calls, Image.open decoding, and st.file_uploader paths.
+
+    Limitations: static AST inspection ignores comments/docstrings accurately, but cannot
+    detect dynamic imports (e.g., importlib.import_module), getattr() indirection, or
+    transitive usage inside third-party dependencies.
+    """
+    tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
+    findings: list[str] = []
+
+    pil_aliases: set[str] = set()
+    image_aliases: set[str] = set()
+    imagemath_aliases: set[str] = set()
+    streamlit_aliases: set[str] = set()
+    direct_risky_funcs: dict[str, str] = {}
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                name = alias.name
+                asname = alias.asname or name.split(".")[0]
+                if name == "PIL":
+                    pil_aliases.add(asname)
+                elif name == "PIL.Image":
+                    image_aliases.add(alias.asname or "PIL.Image")
+                elif name == "PIL.ImageMath" or name == "ImageMath":
+                    imagemath_aliases.add(asname)
+                    findings.append(f"{py_path}:{node.lineno}: imports {name} (reassess GHSA-rr9w-vmjp-9cg9)")
+                elif name == "streamlit":
+                    streamlit_aliases.add(asname)
+        elif isinstance(node, ast.ImportFrom):
+            mod = node.module or ""
+            if mod == "PIL":
+                for alias in node.names:
+                    asname = alias.asname or alias.name
+                    if alias.name == "Image":
+                        image_aliases.add(asname)
+                    elif alias.name == "ImageMath":
+                        imagemath_aliases.add(asname)
+                        findings.append(f"{py_path}:{node.lineno}: imports PIL.ImageMath (reassess GHSA-rr9w-vmjp-9cg9)")
+            elif mod == "PIL.ImageMath" or mod == "ImageMath":
+                for alias in node.names:
+                    asname = alias.asname or alias.name
+                    findings.append(
+                        f"{py_path}:{node.lineno}: imports {mod}.{alias.name} (reassess GHSA-rr9w-vmjp-9cg9)"
+                    )
+                    if alias.name in ("eval", "lambda_eval"):
+                        direct_risky_funcs[asname] = f"{mod}.{alias.name}"
+            elif mod == "PIL.Image":
+                for alias in node.names:
+                    if alias.name == "open":
+                        asname = alias.asname or alias.name
+                        direct_risky_funcs[asname] = "PIL.Image.open"
+            elif mod == "streamlit":
+                for alias in node.names:
+                    if alias.name == "file_uploader":
+                        asname = alias.asname or alias.name
+                        direct_risky_funcs[asname] = "streamlit.file_uploader"
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name) and func.id in direct_risky_funcs:
+            findings.append(
+                f"{py_path}:{node.lineno}: calls {direct_risky_funcs[func.id]}() (reassess GHSA-rr9w-vmjp-9cg9)"
+            )
+        elif isinstance(func, ast.Attribute):
+            # Track full dotted name (e.g., PIL.Image.open, st.file_uploader, ImageMath.lambda_eval)
+            parts: list[str] = [func.attr]
+            cur = func.value
+            while isinstance(cur, ast.Attribute):
+                parts.append(cur.attr)
+                cur = cur.value
+            if isinstance(cur, ast.Name):
+                parts.append(cur.id)
+                parts.reverse()
+                dotted = ".".join(parts)
+                root = parts[0]
+                if func.attr == "open" and (
+                    root in image_aliases
+                    or (root in pil_aliases and len(parts) >= 3 and parts[1] == "Image")
+                ):
+                    findings.append(
+                        f"{py_path}:{node.lineno}: calls {dotted}() (reassess GHSA-rr9w-vmjp-9cg9)"
+                    )
+                elif func.attr in ("eval", "lambda_eval") and (
+                    root in imagemath_aliases
+                    or (root in pil_aliases and len(parts) >= 3 and parts[1] == "ImageMath")
+                ):
+                    findings.append(
+                        f"{py_path}:{node.lineno}: calls {dotted}() (reassess GHSA-rr9w-vmjp-9cg9)"
+                    )
+                elif func.attr == "file_uploader" and root in streamlit_aliases:
+                    findings.append(
+                        f"{py_path}:{node.lineno}: calls {dotted}() (reassess GHSA-rr9w-vmjp-9cg9)"
+                    )
+                elif root == "PIL" and len(parts) == 3 and parts[1] == "Image" and parts[2] == "open":
+                    findings.append(
+                        f"{py_path}:{node.lineno}: calls {dotted}() (reassess GHSA-rr9w-vmjp-9cg9)"
+                    )
+    return findings
+
+
+def test_production_code_does_not_expose_pillow_imagemath_or_tiff_upload_paths():
+    py_files = sorted(
+        p for d in ("app", "src") for p in (REPO_ROOT / d).rglob("*.py")
+    )
+    assert py_files, "Expected Python files under app/ and src/"
+    all_findings: list[str] = []
+    for py_path in py_files:
+        all_findings.extend(_scan_py_for_pillow_risks(py_path))
+    assert not all_findings, (
+        "Detected functionality that invalidates the temporary Pillow GHSA-rr9w-vmjp-9cg9 "
+        "exception (reassess CVE-2026-137940 before proceeding):\n" + "\n".join(all_findings)
+    )
