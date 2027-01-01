@@ -69,3 +69,8 @@ runs/
 htmlcov/
 *.log
 .streamlit/secrets.toml
+
+# Local environment files (prevent accidental secret commits)
+.env
+.env.*
+!.env.example

@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software or research platform, please cite it using the metadata below."
+title: "VAE LAB — Synthetic Data Intelligence Platform"
+type: software
+authors:
+  - family-names: Pradhan
+    given-names: Prateek
+    website: "https://github.com/Prateek1000pro"
+version: "0.2.0"
+date-released: "2027-01-01"
+license: MIT
+abstract: >-
+  Research and interactive Streamlit analytics platform for evaluating
+  Variational Autoencoder (VAE) synthetic data augmentation on MNIST
+  handwritten digit classification, including leakage-free baseline
+  comparisons, confidence-based filtering, latent-space diagnostics,
+  paired statistical testing with Holm-Bonferroni correction, and
+  SHA-256-verified artifact registry management.
+keywords:
+  - variational-autoencoder
+  - synthetic-data-augmentation
+  - mnist
+  - handwritten-digit-classification
+  - streamlit
+  - reproducibility

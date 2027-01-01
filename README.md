@@ -1,4 +1,12 @@
-# VAE-Based Synthetic Data Augmentation for Handwritten Digit Classification
+# VAE LAB — Synthetic Data Intelligence Platform
+
+*VAE-Based Synthetic Data Augmentation for Handwritten Digit Classification*
+
+**VAE LAB** is an interactive synthetic data augmentation **research and analysis platform** built around a frozen, reproducible MNIST experiment archive. It combines an upgraded Streamlit analytics workspace (`src/vae_aug/`, `app/`), a unified CLI (`scripts/cli.py`), and a checksum-verified experiment registry (`registry/`) with the original research pipeline (`notebooks/`, `experiments/`, `models/`, `evaluation/`, `outputs/`).
+
+> **Research Summary:** Across all leakage-free controlled experiments on MNIST, **VAE-based synthetic augmentation did not produce a statistically significant improvement over the real-data baseline**. In the controlled 5-way comparison (Experiment B), **Variant E (Combined Augmentation)** reached **99.07%** versus **99.06%** for **Variant A (Real Baseline)** — a difference of **+0.01 percentage points** that was **not statistically significant** after Holm-Bonferroni correction (`p = 1.00000`).
+
+---
 
 ## Problem Statement
 
@@ -66,7 +74,39 @@ Both baseline and augmented experiments employ an **identical** CNN architecture
 
 ## Current Experimental Results (Reference Findings)
 
-> **Important Observation**: In this experiment, synthetic augmentation does **not** improve classifier accuracy. Instead, the augmented model exhibits a marginal reduction in test accuracy, and the difference is statistically non-significant.
+> **Important Scientific Notice — Legacy vs. Corrected Runs:**
+> The table immediately below records the **original archived v1 notebook experiment**, which is **confounded** (VAE trained on all 60k images with validation leakage, unshuffled `validation_split=0.1` creating a ~77% synthetic tail validation set, and +4,500 extra real training images for the augmented CNN). It is preserved as historical reference only.
+>
+> Use the **Reconciled Results Summary** below — especially the leakage-free **Experiment B (5-way comparison)** — for scientific conclusions. Across every leakage-free comparison, **no augmentation strategy achieved a statistically significant improvement over the real-data baseline.**
+
+### Reconciled Results Summary (Leakage-Free & Archived Runs)
+
+| Run ID | Status | Real Train | Synthetic | Test Acc (%) | Δ vs Baseline | Statistical Test (α = 0.05) |
+| :--- | :--- | ---: | ---: | ---: | ---: | :--- |
+| Notebook (reference below) | **Legacy · Confounded** | 54,000 / 58,500 | 0 / 5,000 | 99.04 → 98.98 | −0.06 pp | McNemar `p = 0.5666` (NS) |
+| `legacy_v1_archived` (`outputs/results/`) | **Legacy · Confounded** | 54,000 / 58,500 | 0 / 5,000 | 99.15 → 99.01 | −0.14 pp | JSON metrics omitted (Bug B1) |
+| `corrected_v2_seed42` | Corrected · Single Seed | 54,000 | 0 / 5,000 | 99.04 → 98.92 | −0.12 pp | McNemar exact `p = 0.2513` (NS) |
+| `exp_a_filtered_seed42` | Corrected · Single Seed | 54,000 | 0 / 3,985 | 98.93 → 98.93 | 0.00 pp | McNemar exact `p = 1.0000` (NS); 79.7% retained |
+| `exp_b_5way_seed42` — Variant A (Real Baseline) | Corrected · Single Seed | 54,000 | 0 | 99.06 | — | 422 steps/epoch |
+| `exp_b_5way_seed42` — Variant B (Unfiltered VAE) | Corrected · Single Seed | 54,000 | 5,000 | 99.03 | −0.03 pp | Raw `p = 0.82842`, Holm `p = 1.00000` (NS) |
+| `exp_b_5way_seed42` — Variant C (Filtered VAE) | Corrected · Single Seed | 54,000 | 3,985 | 98.84 | −0.22 pp | Raw `p = 0.03707`, Holm `p = 0.14827` (NS) |
+| `exp_b_5way_seed42` — Variant D (Traditional Aug) | Corrected · Single Seed | 54,000 | 0 | 98.96 | −0.10 pp | Raw `p = 0.38213`, Holm `p = 1.00000` (NS) |
+| `exp_b_5way_seed42` — Variant E (Combined Aug) | Corrected · Single Seed | 54,000 | 3,985 | **99.07** | **+0.01 pp** | Raw `p = 1.00000`, **Holm `p = 1.00000` (NS)** |
+
+> **Key Experiment B Finding:** Variant E (Combined Augmentation) reached **99.07%** versus **99.06%** for the Variant A real baseline — a difference of only **+0.01 percentage points** that was **not statistically significant** after Holm-Bonferroni correction (`p = 1.00000`). Taken together, these single-seed results **do not establish a meaningful improvement from VAE-based synthetic augmentation** over training solely on real MNIST data.
+
+**Experiment B Variants Explained:**
+- **Variant A — Real Baseline:** 54,000 real training images (422 steps/epoch; no synthetic or traditional augmentation).
+- **Variant B — Unfiltered VAE:** 54,000 real + 5,000 unfiltered VAE synthetic images (461 steps/epoch).
+- **Variant C — Filtered VAE:** 54,000 real + 3,985 confidence-filtered VAE synthetic images (454 steps/epoch).
+- **Variant D — Traditional Aug:** 54,000 real images with label-preserving rotation, translation, and zoom (422 steps/epoch).
+- **Variant E — Combined Aug:** 54,000 real with traditional augmentation + 3,985 confidence-filtered VAE synthetic images (454 steps/epoch).
+
+*Statistical Caveat:* All archived experiments above are **single-seed (`seed=42`)** runs evaluated on the untouched 10,000-image MNIST test set; Experiment B also used slightly different step counts per epoch across variants (`422` vs. `454`–`461`). Multi-seed, step-matched experiments are supported by the platform infrastructure (`src/vae_aug/`) but have **not** been executed on this archive.
+
+### Original Archived Notebook Reference (Confounded v1)
+
+> **Important Observation**: In this archived experiment, synthetic augmentation does **not** improve classifier accuracy. Instead, the augmented model exhibits a marginal reduction in test accuracy, and the difference is statistically non-significant.
 
 | Metric | Baseline CNN | VAE-Augmented CNN | Quantitative Delta |
 | :--- | :--- | :--- | :--- |
@@ -135,8 +175,9 @@ VAE-Synthetic-Data-Augmentation/
 
 ## Technologies
 
-- **Python 3.10+**
-- **TensorFlow / Keras 2.16+**: Deep learning model definition and gradient training
+- **Upgraded Platform (`VAE LAB`):** **Python `3.11.9`**, pinned via `requirements-pinned.txt` (`tensorflow==2.21.0`, `keras==3.15.1`, `numpy`, `pandas`, `scipy`, `scikit-learn`, `statsmodels`, `streamlit`, `plotly`, `umap-learn`).
+- **Frozen Historical Scripts (`requirements.txt`):** Original research baseline targeted Python 3.10+ and TensorFlow / Keras 2.16+.
+- **TensorFlow / Keras**: Deep learning model definition and gradient training
 - **NumPy & Pandas**: Numerical manipulations and tabular reporting
 - **Matplotlib**: Loss visualizations, confusion matrix display, and image grid rendering
 - **Scikit-Learn**: Classification report, confusion matrix, precision/recall/F1 metrics
@@ -146,30 +187,39 @@ VAE-Synthetic-Data-Augmentation/
 
 ## Installation
 
-1. Clone or navigate to the repository directory:
-   ```bash
-   cd "VAE-Synthetic-Data-Augmentation"
-   ```
+### Option A — Upgraded `VAE LAB` Platform (Recommended, Pinned)
+Requires **Python `3.11.9`**. Install exact pinned dependencies from `requirements-pinned.txt`:
+```bash
+git clone <repository-url>
+cd VAE-Synthetic-Data-Augmentation
 
-2. (Optional) Create and activate a virtual environment:
-   ```bash
-   python -m venv venv
-   # On Windows:
-   venv\Scripts\activate
-   # On Linux/macOS:
-   source venv/bin/activate
-   ```
+python -m venv .venv
+# On Windows (consider a short path such as C:\venvs\vae-aug to avoid MAX_PATH limits):
+.venv\Scripts\Activate.ps1
+# On Linux/macOS:
+source .venv/bin/activate
 
-3. Install required packages:
-   ```bash
-   pip install -r requirements.txt
-   ```
+pip install -r requirements-pinned.txt
+pip install -e . --no-deps
+pip check
+```
+
+Launch the interactive Streamlit platform:
+```bash
+streamlit run app/Home.py
+```
+
+### Option B — Historical Research Scripts (`main.py`)
+The frozen legacy dependency file (`requirements.txt`, originally targeting Python 3.10+ / TensorFlow 2.16+) is preserved for reference:
+```bash
+pip install -r requirements.txt
+```
 
 ---
 
 ## How to Run
 
-The modular execution pipeline is controlled via [main.py](file:///main.py):
+The modular execution pipeline is controlled via [main.py](main.py):
 
 ### 1. Lightweight Smoke Test (Fast verification)
 Verify imports, data pipeline, and model forward/backward steps in seconds without full training:
@@ -278,6 +328,23 @@ Alongside the frozen historical research pipeline documented above, this reposit
 - **Deployment, Docker, Read-Only Mode & Artifact Hydration:** [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)
 - **Reproducible Dependencies:** Install from `requirements-pinned.txt` (Python `3.11.9`), then `pip install -e . --no-deps`.
 - **Historical Preservation:** All original `notebooks/`, `experiments/`, `models/`, `evaluation/`, `outputs/`, `config.py`, and `main.py` artifacts remain read-only.
+- **Verification Status:** Automated tests, Streamlit `AppTest` checks, and registry SHA-256 verification have been run locally on Windows (`Python 3.11.9`), and a fresh-clone test simulation without Git-ignored `outputs/` binaries passes. **Not yet executed:** live GitHub Actions (`ubuntu-latest`) CI runs, `pip-audit` advisory scans, Docker image builds/container smoke tests (Docker CLI unavailable on the development host), and Fly.io staging deployment/`fly config validate`.
+- **Tracked Derived Artifacts (No PII):** Two compact derived artifacts are tracked in Git solely for interactive dashboard/filtering inspection: `outputs/filtered_experiment/data/candidate_metadata.csv` (5,000 numeric classifier scores over VAE-generated digits derived from public MNIST) and `registry/analyses/corrected_val_latent_cache.npz` (2,000 × 16 `float32` MNIST validation encodings and 2D PCA/t-SNE projections). Large `.keras` checkpoints and `.npy` arrays under `outputs/` remain Git-ignored.
+- **Governance:** See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CITATION.cff](CITATION.cff).
+
+---
+
+## License
+
+Original source code and documentation in this repository are licensed under the [MIT License](LICENSE).
+
+---
+
+## Third-Party Notices
+
+- **MNIST Handwritten Digits Dataset:** Not bundled in this repository; downloaded on demand by `tensorflow.keras.datasets.mnist` (originally introduced by Yann LeCun, Corinna Cortes, and Christopher J.C. Burges). Consult the original dataset source for applicable dataset terms before redistributing raw MNIST images.
+- **Python Dependencies:** Installed separately via `requirements-pinned.txt` / `requirements.txt` and governed by their own respective licenses.
+- **Web Fonts:** The Streamlit theme (`app/components/theme.py`) references `Plus Jakarta Sans` and `JetBrains Mono` from Google Fonts CDN; font files are not bundled in this repository.
 
 ---
 
