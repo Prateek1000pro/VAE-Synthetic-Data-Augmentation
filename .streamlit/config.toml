@@ -6,6 +6,10 @@ secondaryBackgroundColor = "#150B2E"
 textColor = "#F3F0FF"
 font = "sans serif"
 
+[server]
+address = "127.0.0.1"
+port = 8501
+
 [client]
 toolbarMode = "minimal"
 showErrorDetails = "none"

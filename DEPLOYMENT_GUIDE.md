@@ -2,7 +2,7 @@
 
 This guide documents local development, read-only deployment mode, Docker packaging, checksum-verified artifact hydration, cache policies, and lightweight health checks for **VAE LAB — Synthetic Data Intelligence Platform**.
 
-> **Status Note:** Docker files have been created and statically reviewed, but **no Docker build or cloud deployment has been executed on the current Windows host** (Docker CLI is not installed here). Do not treat the container image as production-verified until built and smoke-tested in a Docker-enabled environment.
+> **Status Note (Local-First):** **VAE LAB** is operated **local-first on Windows at `http://127.0.0.1:8501`** (`$0/mo`, no cloud hosting configured or active). `Dockerfile` and `fly.toml` are kept as **optional, inactive infrastructure references**. Docker images are not yet built/tested **locally** on Windows (Docker CLI is not installed on the development host); Linux image build and startup checks (`docker-build` and `docker-runtime` with a temporary marker `:ro` mount) run in GitHub Actions on `ubuntu-24.04`.
 
 ---
 
@@ -23,8 +23,21 @@ This guide documents local development, read-only deployment mode, Docker packag
 
 ---
 
-## 2. Local Development Workflow
+## 2. Local Windows Workflow (Primary)
 
+```powershell
+# Recommended one-command launcher (uses C:\venvs\vae-aug, Python 3.11.9, read-only default)
+.\scripts\start_vaelab.ps1                       # -> http://127.0.0.1:8501 (127.0.0.1 only)
+.\scripts\start_vaelab.ps1 -VerifyHashes         # Strict SHA-256 verification before launch
+.\scripts\start_vaelab.ps1 -EnableTraining       # Opt-in development mode (writes only under runs/)
+.\scripts\start_vaelab.ps1 -DryRun               # Validate checks without launching Streamlit
+```
+
+- **Localhost binding & error suppression:** `.streamlit/config.toml` sets `[server] address = "127.0.0.1"`, `port = 8501`, and `[client] showErrorDetails = "none"` (generic error message in browser; full traceback in terminal logs).
+- **Port conflict & clean shutdown:** If port `8501` is busy, the launcher prints the owning PID and exits without killing it. Press **`Ctrl+C`** to stop the server.
+- **Offline backup (recommended):** Zip `outputs/` (`~113.74 MB`) + `registry/baseline_manifest.json` + `registry/index.json` to an external/offline backup location; restore into a fresh clone with `scripts/cli.py hydrate --source-dir <backup-dir>`.
+
+Manual setup (first time or non-Windows):
 ```powershell
 # Activate isolated Python 3.11.9 environment (on Windows, use a short path such as C:\venvs\vae-aug to avoid MAX_PATH limits)
 <venv-path>\Scripts\Activate.ps1
@@ -36,17 +49,11 @@ pip install -e . --no-deps
 # Verify lightweight health & artifact readiness
 python scripts/cli.py health --verify-hashes
 
-# Launch Streamlit (training enabled locally by default)
+# Launch Streamlit manually (reads .streamlit/config.toml)
 streamlit run app/Home.py
 ```
 
-To test **read-only mode** locally without changing code:
-```powershell
-$env:VAE_LAB_ENV = "production"
-# ENABLE_TRAINING automatically defaults to false
-streamlit run app/Home.py
-```
-In read-only mode, Page 6 disables submission controls, `runner.run_controlled_experiment()` raises `TrainingDisabledError`, and `python scripts/cli.py run` exits with code `3`.
+In read-only mode (`VAE_LAB_ENV=production` / `ENABLE_TRAINING=false`, default for `start_vaelab.ps1`), Page 6 disables submission controls, Page 8 disables registry refresh, `runner.run_controlled_experiment()` raises `TrainingDisabledError`, and `python scripts/cli.py run` exits with code `3`.
 
 ---
 
@@ -138,10 +145,10 @@ Configured in `app/components/shared.py` (`CACHE_POLICY_SUMMARY`):
 
 ## 8. Known Limitations
 
-1. **Docker image not yet built/tested locally** (Docker CLI unavailable on current Windows host).
-2. **No cloud deployment has been performed.**
-3. **Single-host locking:** `CrossProcessLock` protects local single-host processes (`msvcrt`/`fcntl`); multi-replica Kubernetes deployments require a shared external job queue and object store.
-4. **No built-in authentication/authorization:** Put behind a reverse proxy or platform auth (e.g., OAuth2 proxy, VPN) before public exposure.
+1. **Docker image not yet built/tested locally on Windows** (Docker CLI unavailable on the development host); GitHub Actions `ubuntu-24.04` runs `docker-build` and `docker-runtime` with a temporary marker `:ro` mount (not real Git-ignored `outputs/` binaries).
+2. **No cloud deployment is configured or active** (`fly.toml` is an optional inactive template; project is local-first).
+3. **Single-host locking:** `CrossProcessLock` protects local single-host processes (`msvcrt`/`fcntl`); multi-replica deployments would require a shared external job queue and object store.
+4. **No built-in authentication/authorization:** Intended for localhost-only use (`127.0.0.1:8501`). If ever exposed beyond localhost, place behind an edge auth proxy (e.g., Cloudflare Tunnel + Access) with zero direct origin bypass.
 5. **CPU-only TensorFlow** on native Windows and `python:3.11.9-slim`.
-6. **MNIST download on cold cache:** Pre-seed `KERAS_HOME/datasets/mnist.npz` for offline/air-gapped deployments.
-7. **`pip-audit` not executed locally:** Configured in `.github/workflows/ci.yml` (`dependency-audit` job) and requires network access / GitHub Actions execution to report live advisories.
+6. **MNIST download on cold cache:** Pre-seed `KERAS_HOME/datasets/mnist.npz` for offline/air-gapped environments.
+7. **Temporary Pillow exception:** `pip-audit` runs in `.github/workflows/ci.yml` (`dependency-audit` job) with `--strict --ignore-vuln GHSA-rr9w-vmjp-9cg9` (see `SECURITY.md`). Remove once a patched upstream Pillow release (`> 13.0.0`) is available and adopted.

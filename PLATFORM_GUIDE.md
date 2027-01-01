@@ -2,10 +2,11 @@
 
 This guide documents the **upgraded modular platform** (`src/vae_aug/`, `app/`, `configs/`, `registry/`, `scripts/`, `tests/`) built alongside the frozen historical research repository. Original research files (`notebooks/`, `experiments/`, `models/`, `evaluation/`, `outputs/`, `config.py`, `main.py`, `requirements.txt`) remain **read-only** and verified against `registry/baseline_manifest.json` (`187/189` unchanged; only `.gitignore` and `README.md` carry explicitly approved additions).
 
-> **Research History vs. Current Platform vs. Planned:**
+> **Research History vs. Current Platform vs. Optional Infrastructure:**
 > - **Frozen Historical Research:** Single-seed MNIST experiments archived under `outputs/` (read-only).
-> - **Current Platform (v0.2.0):** Interactive Streamlit analytics studio, CLI, registry discovery (manifest schema `1.2`), cross-process locking, structured logging, read-only deployment mode, local checksum-verified artifact hydration, and zero-TensorFlow health checks.
-> - **Not Yet Executed / Planned:** Local Docker image build/runtime test (Docker CLI unavailable on the development Windows host), live GitHub Actions / `pip-audit` execution (no remote configured), authentication/authorization layer, and multi-replica external job queue.
+> - **Current Local-First Platform (v0.2.0):** Interactive Streamlit analytics studio bound to `http://127.0.0.1:8501`, one-command Windows launcher (`scripts/start_vaelab.ps1`), CLI, registry discovery (manifest schema `1.2`), cross-process locking, structured logging, read-only default mode (`VAE_LAB_ENV=production`, `ENABLE_TRAINING=false`), `showErrorDetails = "none"`, local checksum-verified artifact hydration, and zero-TensorFlow health checks.
+> - **GitHub Actions CI (`ubuntu-24.04`):** Automated `test`, `dependency-audit` (strict `pip-audit` with the single temporary `Pillow 13.0.0` exception in `SECURITY.md`), `docker-build`, and `docker-runtime` (startup, health, `UID 10001`, temporary `:ro` mount test).
+> - **Optional / Inactive (Not Deployed):** Cloud hosting (e.g., `fly.toml`) is **not** configured or deployed; this project runs local-first at zero hosting cost. Local Docker CLI is unavailable on the Windows development host.
 
 ---
 
@@ -47,10 +48,20 @@ pip check
 
 ## Running the Platform & CLI
 
-### Streamlit Application
+### Streamlit Application (Local-First Windows Launcher)
 ```powershell
-streamlit run app/Home.py
+.\scripts\start_vaelab.ps1                       # Default read-only -> http://127.0.0.1:8501
+.\scripts\start_vaelab.ps1 -VerifyHashes         # Strict SHA-256 verification before launch
+.\scripts\start_vaelab.ps1 -EnableTraining       # Opt-in training mode (writes only under runs/)
+.\scripts\start_vaelab.ps1 -DryRun               # Run checks and print command without starting Streamlit
 ```
+
+- **Localhost-only:** Explicitly binds `127.0.0.1:8501` (matching `.streamlit/config.toml`; no LAN/wildcard exposure).
+- **Environment:** Defaults to `C:\venvs\vae-aug` (`Python 3.11.9`; override with `-VenvPath <path>`), `VAE_LAB_ENV=production`, and `ENABLE_TRAINING=false`. Ordinary browsing never modifies `outputs/`, `models/`, or `registry/`.
+- **Hash check (`-VerifyHashes`):** Runs `scripts/cli.py health --verify-hashes --strict` and aborts launch on mismatch/missing artifacts.
+- **Port conflict & shutdown:** Reports the owning PID and exits cleanly if port `8501` is busy (never kills existing processes); stop the running server with **`Ctrl+C`**.
+- **Non-interactive startup:** Passes `--server.headless true` to skip Streamlit's first-run email prompt. Open `http://127.0.0.1:8501` in your browser.
+- **Linux/macOS or manual launch:** `streamlit run app/Home.py` (uses `.streamlit/config.toml`).
 
 Pages included:
 1. **VAE Studio** — Original vs. reconstructed (`z_mean` deterministic / `z` stochastic toggle), MSE/PSNR/SSIM, linear/SLERP interpolation, single-dimension latent traversal.
@@ -89,4 +100,4 @@ python scripts/cli.py run --smoke-test --seeds 42 --step-matched --best-val-ckpt
 ```powershell
 pytest -v
 ```
-*(One symlink-escape test skips on unprivileged Windows hosts; a mocked resolved-path escape test still covers the Python containment check.)*
+*(One symlink-escape test skips on unprivileged Windows hosts; tests requiring Git-ignored local `outputs/` binaries skip automatically on fresh clones via `tests/artifact_utils.py`. Automated Streamlit `AppTest` checks verify page rendering and exception counts, and are distinct from interactive real-browser QA.)*

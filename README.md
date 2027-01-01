@@ -204,10 +204,19 @@ pip install -e . --no-deps
 pip check
 ```
 
-Launch the interactive Streamlit platform:
-```bash
-streamlit run app/Home.py
+Launch the interactive Streamlit platform on Windows (**recommended, local-first, read-only default**):
+```powershell
+.\scripts\start_vaelab.ps1                  # Read-only default -> http://127.0.0.1:8501
+.\scripts\start_vaelab.ps1 -VerifyHashes    # Strict SHA-256 verification before launch
+.\scripts\start_vaelab.ps1 -EnableTraining  # Opt-in training mode (writes only under runs/)
+.\scripts\start_vaelab.ps1 -DryRun          # Validate checks and print command without launching
 ```
+- Binds strictly to **`http://127.0.0.1:8501`** (no LAN/wildcard exposure; configured in `.streamlit/config.toml`).
+- Uses `C:\venvs\vae-aug` (`Python 3.11.9`) by default (override with `-VenvPath <path>`).
+- Sets `VAE_LAB_ENV=production` and `ENABLE_TRAINING=false` by default; ordinary browsing never modifies `outputs/`, `models/`, or `registry/`. Training is opt-in via `-EnableTraining` and writes strictly under `runs/<run_id>/`.
+- Fails cleanly with the owning PID if port `8501` is already occupied (never terminates existing processes) and stops cleanly with **`Ctrl+C`**.
+- Passes `--server.headless true` to skip Streamlit's interactive first-run email prompt; open `http://127.0.0.1:8501` in your browser.
+- On Linux/macOS (or manual startup), run `streamlit run app/Home.py` (reads `.streamlit/config.toml`).
 
 ### Option B — Historical Research Scripts (`main.py`)
 The frozen legacy dependency file (`requirements.txt`, originally targeting Python 3.10+ / TensorFlow 2.16+) is preserved for reference:
@@ -328,7 +337,7 @@ Alongside the frozen historical research pipeline documented above, this reposit
 - **Deployment, Docker, Read-Only Mode & Artifact Hydration:** [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)
 - **Reproducible Dependencies:** Install from `requirements-pinned.txt` (Python `3.11.9`), then `pip install -e . --no-deps`.
 - **Historical Preservation:** All original `notebooks/`, `experiments/`, `models/`, `evaluation/`, `outputs/`, `config.py`, and `main.py` artifacts remain read-only.
-- **Verification Status:** Automated tests, Streamlit `AppTest` checks, and registry SHA-256 verification have been run locally on Windows (`Python 3.11.9`), and a fresh-clone test simulation without Git-ignored `outputs/` binaries passes. **Not yet executed:** live GitHub Actions (`ubuntu-latest`) CI runs, `pip-audit` advisory scans, Docker image builds/container smoke tests (Docker CLI unavailable on the development host), and Fly.io staging deployment/`fly config validate`.
+- **Verification Status:** Verified locally on Windows (`Python 3.11.9`) via `pytest`, headless Streamlit `AppTest` (automated widget/render checks — **not** a substitute for interactive real-browser QA), registry SHA-256 checks, and end-to-end `.\scripts\start_vaelab.ps1` startup (`127.0.0.1:8501`, HTTP `200`, read-only defaults). GitHub Actions CI (`ubuntu-24.04`) runs `test`, `dependency-audit` (`pip-audit --strict` with the single scoped `Pillow 13.0.0` exception documented in [SECURITY.md](SECURITY.md)), `docker-build`, and `docker-runtime` (container startup, health check, `UID 10001`, and temporary `:ro` mount test). **Not configured / not deployed:** Fly.io or any cloud hosting (`fly.toml` and `Dockerfile` are kept solely as optional, inactive infrastructure references; local Docker CLI is unavailable on the Windows development host).
 - **Tracked Derived Artifacts (No PII):** Two compact derived artifacts are tracked in Git solely for interactive dashboard/filtering inspection: `outputs/filtered_experiment/data/candidate_metadata.csv` (5,000 numeric classifier scores over VAE-generated digits derived from public MNIST) and `registry/analyses/corrected_val_latent_cache.npz` (2,000 × 16 `float32` MNIST validation encodings and 2D PCA/t-SNE projections). Large `.keras` checkpoints and `.npy` arrays under `outputs/` remain Git-ignored.
 - **Governance:** See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CITATION.cff](CITATION.cff).
 

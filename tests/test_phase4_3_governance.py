@@ -220,3 +220,15 @@ def test_streamlit_config_suppresses_browser_error_details():
     assert cfg["client"]["showErrorDetails"] == "none"
     assert cfg["client"]["toolbarMode"] == "minimal"
     assert cfg["browser"]["gatherUsageStats"] is False
+
+
+def test_streamlit_config_enforces_localhost_only_binding():
+    import tomllib
+
+    cfg_path = REPO_ROOT / ".streamlit" / "config.toml"
+    cfg = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
+    assert cfg["server"]["address"] == "127.0.0.1"
+    assert cfg["server"]["port"] == 8501
+    assert cfg["client"]["showErrorDetails"] == "none"
+    assert cfg["client"]["toolbarMode"] == "minimal"
+    assert cfg["browser"]["gatherUsageStats"] is False
