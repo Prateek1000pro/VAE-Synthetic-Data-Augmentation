@@ -32,6 +32,7 @@ param(
     [switch]$EnableTraining,
     [switch]$VerifyHashes,
     [string]$VenvPath = "C:\venvs\vae-aug",
+    [ValidateRange(1, 65535)]
     [int]$Port = 8501,
     [switch]$DryRun
 )
@@ -84,6 +85,17 @@ try {
         exit 3
     }
 
+    # 3b. Verify required runtime packages are discoverable (no automatic installation)
+    $DepCheckCode = "import importlib.util, sys; req = ['yaml', 'numpy', 'pandas', 'streamlit', 'plotly', 'PIL', 'sklearn', 'scipy', 'tensorflow']; missing = [m for m in req if importlib.util.find_spec(m) is None]; print(','.join(missing)); sys.exit(1 if missing else 0)"
+    $DepCheckOut = (& $PythonExe -c $DepCheckCode 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        if ([string]::IsNullOrEmpty($DepCheckOut)) {
+            $DepCheckOut = "unknown"
+        }
+        Write-LauncherError "Required packages are missing from the configured virtual environment ($DepCheckOut). Activate the environment and install the pinned dependencies from requirements-pinned.txt."
+        exit 3
+    }
+
     # 4. Check target localhost port (never auto-terminate existing processes)
     $Listeners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
     if ($Listeners.Count -gt 0) {
@@ -121,7 +133,7 @@ try {
     Set-Location -LiteralPath $RepoRoot
 
     # 6. Run lightweight zero-TensorFlow CLI health check
-    $HealthArgs = @($CliScript, "health")
+    $HealthArgs = @($CliScript, "health", "--summary")
     if ($VerifyHashes) {
         $HealthArgs += @("--verify-hashes", "--strict")
         Write-Host "Running strict health check with SHA-256 verification..." -ForegroundColor Cyan

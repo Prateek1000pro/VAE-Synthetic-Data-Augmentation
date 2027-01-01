@@ -11,7 +11,7 @@ from components.shared import (
     arrays_to_npz_bytes,
     get_per_class_latent_pool,
     get_run_per_class_latent_pool,
-    get_run_vae_info,
+    has_run_vae_paths,
     images_to_grid_png,
     init_page,
     invalidate_run_state,
@@ -31,7 +31,7 @@ def _fingerprint(params: dict) -> str:
 
 selected_run = render_run_selector(
     label="Select VAE Run",
-    filter_fn=lambda r: get_run_vae_info(r) is not None,
+    filter_fn=has_run_vae_paths,
     key="synth_gen_run",
     preferred_run_id="corrected_v2_seed42",
 )

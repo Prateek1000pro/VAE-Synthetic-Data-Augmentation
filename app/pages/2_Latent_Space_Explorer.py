@@ -10,7 +10,7 @@ from components.shared import (
     get_generative_report,
     get_latent_cache,
     get_run_latent_encodings,
-    get_run_vae_info,
+    has_run_vae_paths,
     init_page,
     render_run_selector,
     verify_and_load_run_vae,
@@ -23,7 +23,7 @@ init_page("Latent Space Explorer", page_icon="🧭")
 
 selected_run = render_run_selector(
     label="Select VAE Run",
-    filter_fn=lambda r: get_run_vae_info(r) is not None,
+    filter_fn=has_run_vae_paths,
     key="latent_explorer_run",
     preferred_run_id="corrected_v2_seed42",
 )

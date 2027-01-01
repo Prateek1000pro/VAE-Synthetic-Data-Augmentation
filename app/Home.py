@@ -6,8 +6,9 @@ import html
 import pandas as pd
 import streamlit as st
 
-from components.shared import get_generative_report, get_registry, init_page, render_badge
+from components.shared import get_generative_report, get_registry, init_page
 from components.theme import (
+    format_badge_html,
     render_activity_feed,
     render_callout,
     render_flow_diagram,
@@ -15,9 +16,11 @@ from components.theme import (
     render_page_header,
     render_section_header,
 )
+from vae_aug.config import load_runtime_env_config
 from vae_aug.visualization.plotly_charts import make_area_trend_chart
 
 init_page("Home", page_icon="◈")
+runtime_env = load_runtime_env_config()
 
 registry = get_registry()
 gen_report = get_generative_report()
@@ -130,7 +133,12 @@ with col_feed:
                 "tag": tag,
             })
         render_activity_feed(feed_items[:5])
-        st.markdown('<div class="vl-orb-wrap" aria-hidden="true"><div class="vl-orb">✦</div><div class="vl-orb-caption">Local Read-Only Monitor</div></div>', unsafe_allow_html=True)
+        orb_caption = "Local Training Mode" if runtime_env.enable_training else "Local Read-Only Monitor"
+        st.markdown(
+            f'<div class="vl-orb-wrap" aria-hidden="true"><div class="vl-orb">✦</div>'
+            f'<div class="vl-orb-caption">{html.escape(orb_caption)}</div></div>',
+            unsafe_allow_html=True,
+        )
 
 # Sleek instant-launch bar
 with st.container(border=True):
@@ -202,9 +210,10 @@ for r in runs:
             )
             st.caption(f"Source: `{r['source_dir']}`  ·  Split: {r.get('split', 'custom')}")
         with top_r:
-            st.markdown('<div style="text-align:right;">', unsafe_allow_html=True)
-            render_badge(r.get("integrity_badge", ""))
-            st.markdown("</div>", unsafe_allow_html=True)
+            st.markdown(
+                f'<div style="text-align:right;">{format_badge_html(r.get("integrity_badge", ""))}</div>',
+                unsafe_allow_html=True,
+            )
         st.caption(r.get("integrity_note", ""))
         if r.get("summary_rows"):
             df_display = pd.DataFrame(r["summary_rows"]).copy()

@@ -176,8 +176,8 @@ def test_pages_1_and_3_handle_corrupted_checkpoint_gracefully(page_file: str, mo
     # in a fresh clone where Git-ignored .keras checkpoints are absent.
     monkeypatch.setattr(
         shared_mod,
-        "get_run_vae_info",
-        lambda _run: {"encoder_path": "mock_enc.keras", "decoder_path": "mock_dec.keras"},
+        "has_run_vae_paths",
+        lambda _run: True,
     )
     monkeypatch.setattr(shared_mod, "verify_and_load_run_vae", _boom_load)
     at = AppTest.from_file(str(APP_DIR / "pages" / page_file), default_timeout=60).run()

@@ -8,7 +8,7 @@ import streamlit as st
 from components.shared import (
     get_mnist_splits,
     get_run_mnist_splits,
-    get_run_vae_info,
+    has_run_vae_paths,
     images_to_grid_png,
     init_page,
     invalidate_run_state,
@@ -29,7 +29,7 @@ init_page("VAE Studio", page_icon="🎨")
 
 selected_run = render_run_selector(
     label="Select VAE Run",
-    filter_fn=lambda r: get_run_vae_info(r) is not None,
+    filter_fn=has_run_vae_paths,
     key="vae_studio_run",
     preferred_run_id="corrected_v2_seed42",
 )

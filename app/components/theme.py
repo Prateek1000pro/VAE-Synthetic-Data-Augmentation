@@ -15,6 +15,7 @@ _SAFE_CSS_COLOR_RE = re.compile(
     r"|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)"
     r"|rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(?:0|1|0?\.\d+)\s*\))$"
 )
+_INLINE_CODE_RE = re.compile(r"`([^`]+)`")
 
 
 def _sanitize_css_color(value: object, fallback: str) -> str:
@@ -201,8 +202,8 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   border-top: 1px solid rgba(167, 139, 250, 0.14);
 }
 .vl-sb-status {
-  margin-top: 0.9rem;
-  padding: 0.72rem 0.85rem;
+  margin: 0.25rem 0 0.72rem 0;
+  padding: 0.70rem 0.84rem;
   border-radius: 14px;
   background: linear-gradient(160deg, rgba(139, 92, 246, 0.20) 0%, rgba(56, 189, 248, 0.08) 100%);
   border: 1px solid rgba(167, 139, 250, 0.26);
@@ -559,6 +560,15 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   line-height: 1.5;
   backdrop-filter: blur(6px);
 }
+.vl-inline-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82em;
+  padding: 0.10rem 0.34rem;
+  border-radius: 5px;
+  background: rgba(12, 7, 26, 0.55);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  color: inherit;
+}
 
 /* Pipeline flow nodes */
 .vl-flow {
@@ -714,6 +724,34 @@ div[data-testid="stPageLink-NavLink"] a {
 div[data-testid="stPageLink-NavLink"] a:hover {
   color: #FFFFFF !important;
 }
+
+/* Keyboard focus visibility */
+section[data-testid="stSidebarNav"] a:focus-visible,
+div.stButton > button:focus-visible,
+div.stDownloadButton > button:focus-visible,
+div[data-testid="stPageLink-NavLink"] a:focus-visible,
+button[data-baseweb="tab"]:focus-visible,
+div[data-testid="stExpander"] summary:focus-visible,
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #38BDF8 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25) !important;
+}
+
+/* Respect OS reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .vl-kpi:hover,
+  div.stButton > button[kind="primary"]:hover {
+    transform: none !important;
+  }
+}
 </style>
 """
 
@@ -740,16 +778,55 @@ def render_brand_sidebar() -> None:
         )
 
 
-def render_sidebar_status_card() -> None:
-    """Optional compact status footer placed at the bottom of the sidebar."""
+def build_sidebar_status_html(
+    *,
+    environment: str = "production",
+    training_enabled: bool = False,
+    hashes_verified: bool | None = None,
+) -> str:
+    """Builds accurate sidebar runtime status HTML without claiming unverified checks."""
+    env_label = html.escape((str(environment).strip() or "unknown").upper())
+    if training_enabled:
+        dot_color = "#FBBF24"
+        title = "Training Enabled"
+        mode_text = "Isolated runs/ allowed"
+    else:
+        dot_color = "#34D399"
+        title = "Read-Only Mode"
+        mode_text = "Training disabled"
+
+    if hashes_verified is True:
+        hash_text = "SHA-256 verified"
+    elif hashes_verified is False:
+        hash_text = "SHA-256 mismatch"
+    else:
+        hash_text = "SHA-256 not verified"
+
+    return (
+        '<div class="vl-sb-status">'
+        f'<div class="vl-sb-status-title"><span class="vl-sb-dot" '
+        f'style="background:{dot_color};box-shadow:0 0 10px {dot_color};"></span>'
+        f'{html.escape(title)}</div>'
+        f'<div class="vl-sb-status-sub">Env: {env_label} · {html.escape(mode_text)}<br/>'
+        f'Historical outputs/ protected · {html.escape(hash_text)}</div>'
+        '</div>'
+    )
+
+
+def render_sidebar_status_card(
+    *,
+    environment: str = "production",
+    training_enabled: bool = False,
+    hashes_verified: bool | None = None,
+) -> None:
+    """Compact runtime status card placed directly below the brand header so it stays visible."""
     with st.sidebar:
         st.markdown(
-            """
-            <div class="vl-sb-status">
-              <div class="vl-sb-status-title"><span class="vl-sb-dot"></span> Archive Frozen</div>
-              <div class="vl-sb-status-sub">Historical outputs/ protected read-only · SHA-256 verified.</div>
-            </div>
-            """,
+            build_sidebar_status_html(
+                environment=environment,
+                training_enabled=training_enabled,
+                hashes_verified=hashes_verified,
+            ),
             unsafe_allow_html=True,
         )
 
@@ -860,14 +937,30 @@ def render_kpi_row(items: Iterable[Mapping[str, object]]) -> None:
     st.markdown(f'<div class="{grid_cls}">{"".join(cards)}</div>', unsafe_allow_html=True)
 
 
-def render_callout(message: str, tone: str = "info", title: str | None = None) -> None:
-    bg, fg, border = TONE_COLORS.get(tone, TONE_COLORS["info"])
-    title_html = f"<strong>{html.escape(title)}:</strong> " if title else ""
-    st.markdown(
-        f'<div class="vl-callout" style="background:{bg};color:{fg};border:1px solid {border};">'
-        f'{title_html}{html.escape(message)}</div>',
-        unsafe_allow_html=True,
+def _format_inline_code_safe(text: str) -> str:
+    """Escapes HTML first, then converts safe Markdown `inline code` spans to <code> tags."""
+    if not text:
+        return ""
+    escaped = html.escape(str(text), quote=True)
+    return _INLINE_CODE_RE.sub(
+        lambda m: f'<code class="vl-inline-code">{m.group(1)}</code>',
+        escaped,
     )
+
+
+def render_callout_html(message: str, tone: str = "info", title: str | None = None) -> str:
+    """Builds safe, styled callout HTML with escaped content and inline-code support."""
+    bg, fg, border = TONE_COLORS.get(tone, TONE_COLORS["info"])
+    title_html = f"<strong>{html.escape(title, quote=True)}:</strong> " if title else ""
+    body_html = _format_inline_code_safe(message)
+    return (
+        f'<div class="vl-callout" style="background:{bg};color:{fg};border:1px solid {border};">'
+        f'{title_html}{body_html}</div>'
+    )
+
+
+def render_callout(message: str, tone: str = "info", title: str | None = None) -> None:
+    st.markdown(render_callout_html(message, tone=tone, title=title), unsafe_allow_html=True)
 
 
 def render_flow_diagram(steps: Iterable[str]) -> None:

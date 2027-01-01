@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from components.shared import get_run_candidates, init_page, render_run_selector
+from components.shared import get_run_candidates, has_run_candidate_paths, init_page, render_run_selector
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
 from vae_aug.evaluation.classification import top_confusion_pairs
 from vae_aug.visualization.plotly_charts import PALETTE, apply_vaelab_theme, make_confusion_matrix_heatmap
@@ -16,7 +16,7 @@ init_page("Class-Wise Analysis", page_icon="📊")
 
 selected_run = render_run_selector(
     label="Select Run for Analysis",
-    filter_fn=lambda r: (get_run_candidates(r) is not None) or bool(r.get("detailed_metrics", {}).get("metrics_by_variant")),
+    filter_fn=lambda r: has_run_candidate_paths(r) or bool(r.get("detailed_metrics", {}).get("metrics_by_variant")),
     key="classwise_run",
     preferred_run_id="exp_b_5way_seed42",
 )
@@ -31,9 +31,9 @@ render_page_header(
     badge_key=selected_run.get("integrity_badge"),
 )
 
-cand_run = selected_run if get_run_candidates(selected_run) is not None else render_run_selector(
+cand_run = selected_run if has_run_candidate_paths(selected_run) else render_run_selector(
     label="Select Synthetic Candidate Run",
-    filter_fn=lambda r: get_run_candidates(r) is not None,
+    filter_fn=has_run_candidate_paths,
     key="classwise_cand_run",
     preferred_run_id="exp_a_filtered_seed42",
     show_context_header=False,

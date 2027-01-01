@@ -8,6 +8,7 @@ import streamlit as st
 from components.shared import (
     get_generative_report,
     get_run_candidates,
+    has_run_candidate_paths,
     images_to_grid_png,
     init_page,
     render_run_selector,
@@ -25,7 +26,7 @@ init_page("Quality & Filtering", page_icon="🔍")
 
 selected_run = render_run_selector(
     label="Select Run with Candidates",
-    filter_fn=lambda r: get_run_candidates(r) is not None,
+    filter_fn=has_run_candidate_paths,
     key="quality_filter_run",
     preferred_run_id="exp_a_filtered_seed42",
 )

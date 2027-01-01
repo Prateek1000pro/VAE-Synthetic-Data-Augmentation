@@ -64,7 +64,12 @@ from vae_aug.registry.manager import (  # noqa: E402
 )
 
 
-def init_page(page_title: str, page_icon: str = "◈") -> None:
+def init_page(
+    page_title: str,
+    page_icon: str = "◈",
+    *,
+    hashes_verified: bool | None = None,
+) -> None:
     """Applies page config, global futuristic purple theme, and sidebar branding."""
     st.set_page_config(
         page_title=f"{page_title} · VAE LAB",
@@ -72,9 +77,14 @@ def init_page(page_title: str, page_icon: str = "◈") -> None:
         layout="wide",
         initial_sidebar_state="expanded",
     )
+    runtime_env = load_runtime_env_config()
     inject_global_css()
     render_brand_sidebar()
-    render_sidebar_status_card()
+    render_sidebar_status_card(
+        environment=runtime_env.environment,
+        training_enabled=runtime_env.enable_training,
+        hashes_verified=hashes_verified,
+    )
 
 
 def render_badge(badge_key: str) -> None:
@@ -353,6 +363,16 @@ def render_run_selector(
     else:
         st.sidebar.caption("🧪 New platform run (`runs/`)")
     return selected_run
+
+
+def has_run_vae_paths(run: Dict[str, Any]) -> bool:
+    """Path-only check for VAE encoder/decoder files (no SHA-256 hashing or model loading)."""
+    return find_run_vae_paths(run, repo_root=REPO_ROOT) is not None
+
+
+def has_run_candidate_paths(run: Dict[str, Any]) -> bool:
+    """Path-only check for scored candidate array/metadata files (no NumPy/CSV loading)."""
+    return find_run_candidate_paths(run, repo_root=REPO_ROOT) is not None
 
 
 def get_run_vae_info(run: Dict[str, Any]) -> Tuple[str, str, str] | None:

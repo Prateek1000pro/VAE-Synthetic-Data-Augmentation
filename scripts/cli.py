@@ -36,6 +36,33 @@ def resolve_cli_run(run_id: str, repo_root: Path = ROOT, runs_dir: Path | None =
     raise ValueError(f"Unknown run_id {run_id!r}. Available runs: {available}")
 
 
+def format_health_summary(report: dict) -> str:
+    """Formats a health report dict into a concise human-readable terminal summary."""
+    reg = report.get("registry") or {}
+    app_status = str(report.get("app_status", "unknown")).upper()
+    artifact_status = str(report.get("artifact_status", "unknown")).upper()
+    run_count = int(reg.get("run_count", 0))
+    models_expected = int(reg.get("models_expected", 0))
+    data_expected = int(reg.get("data_files_expected", 0))
+    mismatches = len(report.get("hash_mismatches") or [])
+    missing_models = len(report.get("missing_models") or [])
+    missing_data = len(report.get("missing_data") or [])
+    training = "ENABLED" if report.get("training_enabled") else "DISABLED"
+    lines = [
+        "VAE LAB HEALTH",
+        f"Application: {app_status}",
+        f"Artifacts: {artifact_status}",
+        f"Runs: {run_count}",
+        f"Models: {models_expected}",
+        f"Data files: {data_expected}",
+        f"Mismatches: {mismatches}",
+    ]
+    if missing_models or missing_data:
+        lines.append(f"Missing: {missing_models} models, {missing_data} data files")
+    lines.append(f"Training: {training}")
+    return "\n".join(lines)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="VAE Synthetic Data Augmentation Platform CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -50,6 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
     health_p = sub.add_parser("health", help="Report lightweight app status and research-artifact readiness")
     health_p.add_argument("--verify-hashes", action="store_true", help="Also verify SHA-256 checksums of present artifacts")
     health_p.add_argument("--strict", action="store_true", help="Exit non-zero if artifact_status is not ready")
+    health_p.add_argument("--summary", action="store_true", help="Print a concise human-readable summary instead of JSON")
 
     hydrate_p = sub.add_parser("hydrate", help="Hydrate missing artifacts from a local mounted directory with SHA-256 checks")
     hydrate_p.add_argument("--source-dir", required=True, help="Local directory containing archived outputs/ or registry/analyses/")
@@ -116,7 +144,10 @@ def main(
         return 0
     if args.command == "health":
         report = build_health_report(repo_root=repo_root, verify_hashes=args.verify_hashes)
-        print(json.dumps(report, indent=2))
+        if args.summary:
+            print(format_health_summary(report))
+        else:
+            print(json.dumps(report, indent=2))
         if args.strict and report["artifact_status"] != "ready":
             return 1
         return 0
