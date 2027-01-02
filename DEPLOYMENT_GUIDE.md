@@ -53,7 +53,7 @@ python scripts/cli.py health --verify-hashes
 streamlit run app/Home.py
 ```
 
-In read-only mode (`VAE_LAB_ENV=production` / `ENABLE_TRAINING=false`, default for `start_vaelab.ps1`), Page 6 disables submission controls, Page 8 disables registry refresh, `runner.run_controlled_experiment()` raises `TrainingDisabledError`, and `python scripts/cli.py run` exits with code `3`.
+In read-only mode (`VAE_LAB_ENV=production` / `ENABLE_TRAINING=false`, default for `start_vaelab.ps1`), Page 6 disables submission controls, Page 8 disables registry refresh, `runner.run_controlled_experiment()` raises `TrainingDisabledError`, `python scripts/cli.py run` exits with code `3`, and `python scripts/cli.py index` is also blocked with exit code `3` so tracked `registry/index.json` is not rewritten accidentally. Pass `python scripts/cli.py index --allow-write` only when intentionally refreshing the registry index in production/read-only mode.
 
 ---
 

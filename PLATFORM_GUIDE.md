@@ -79,11 +79,16 @@ python scripts/cli.py list                                   # List archived & d
 python scripts/cli.py inspect --run-id exp_b_5way_seed42     # Inspect manifest & resolved split config
 python scripts/cli.py health --verify-hashes                 # Zero-TensorFlow health & artifact readiness check
 python scripts/cli.py hydrate --source-dir <dir> --dry-run   # Checksum-verified local artifact hydration
-python scripts/cli.py index                                  # Rebuild registry/index.json safely under lock
+
+# Registry indexing writes registry/index.json under lock (blocked by default in production/read-only mode)
+python scripts/cli.py index                                  # Development mode (ENABLE_TRAINING=true)
+python scripts/cli.py index --allow-write                    # Explicit override for intentional indexing in read-only/production mode
 
 # Isolated new experiment under runs/<run_id>/ (requires ENABLE_TRAINING=true)
 python scripts/cli.py run --smoke-test --seeds 42 --step-matched --best-val-ckpt
 ```
+
+> **Note:** `scripts/cli.py index` rewrites tracked `registry/index.json` (including its timestamp) and is **not** needed during normal read-only browsing. In `VAE_LAB_ENV=production` / `ENABLE_TRAINING=false`, it exits with code `3` unless `--allow-write` is passed intentionally after adding or updating completed runs.
 
 ---
 

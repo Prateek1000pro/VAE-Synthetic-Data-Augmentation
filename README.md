@@ -353,7 +353,7 @@ Original source code and documentation in this repository are licensed under the
 
 - **MNIST Handwritten Digits Dataset:** Not bundled in this repository; downloaded on demand by `tensorflow.keras.datasets.mnist` (originally introduced by Yann LeCun, Corinna Cortes, and Christopher J.C. Burges). Consult the original dataset source for applicable dataset terms before redistributing raw MNIST images.
 - **Python Dependencies:** Installed separately via `requirements-pinned.txt` / `requirements.txt` and governed by their own respective licenses.
-- **Web Fonts:** The Streamlit theme (`app/components/theme.py`) references `Plus Jakarta Sans` and `JetBrains Mono` from Google Fonts CDN; font files are not bundled in this repository.
+- **Typography & Web Fonts:** No custom font files are bundled in this repository, and external Google Fonts CDN imports have been removed. The Streamlit theme (`app/components/theme.py`) uses local system font stacks (`-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif` for UI text and `'Cascadia Mono', 'Consolas', 'Courier New', monospace` for monospace elements) alongside Streamlit's own built-in locally served assets.
 
 ---
 
