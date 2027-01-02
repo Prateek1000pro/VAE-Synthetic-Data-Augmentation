@@ -295,6 +295,7 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   margin-bottom: 0;
   line-height: 1.5;
   max-width: 780px;
+  text-wrap: balance;
 }
 .vl-header-row {
   display: flex;
@@ -676,9 +677,26 @@ div.stButton > button[kind="primary"] {
   box-shadow: 0 6px 20px rgba(139, 92, 246, 0.42);
   transition: transform 0.15s ease, filter 0.15s ease;
 }
-div.stButton > button[kind="primary"]:hover {
+div.stButton > button[kind="primary"]:not(:disabled):hover {
   filter: brightness(1.09);
   transform: translateY(-1px);
+}
+div.stButton > button[kind="primary"]:disabled,
+div.stButton > button[kind="primary"][aria-disabled="true"],
+div.stButton > button[kind="primaryFormSubmit"]:disabled,
+div.stButton > button[kind="primaryFormSubmit"][aria-disabled="true"],
+div.stFormSubmitButton > button[kind="primary"]:disabled,
+div.stFormSubmitButton > button[kind="primary"][aria-disabled="true"],
+div.stFormSubmitButton > button[kind="primaryFormSubmit"]:disabled,
+div.stFormSubmitButton > button[kind="primaryFormSubmit"][aria-disabled="true"] {
+  background: rgba(58, 45, 94, 0.45) !important;
+  border: 1px solid rgba(167, 139, 250, 0.22) !important;
+  color: rgba(196, 187, 217, 0.58) !important;
+  box-shadow: none !important;
+  opacity: 0.65 !important;
+  cursor: not-allowed !important;
+  filter: none !important;
+  transform: none !important;
 }
 div.stButton > button:not([kind="primary"]),
 div.stDownloadButton > button {
@@ -707,10 +725,47 @@ div[data-testid="stMetric"] {
   border: 1px solid rgba(167, 139, 250, 0.20);
   border-radius: 14px;
   padding: 0.82rem 1rem;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 div[data-testid="stMetricLabel"] {
   color: #A59BC4;
   font-size: 0.76rem;
+}
+@media (max-width: 1400px) {
+  div[data-testid="stMetricValue"] {
+    font-size: 1.55rem !important;
+    line-height: 1.2 !important;
+  }
+}
+
+/* Home All Workspaces: equal card heights & 2x2 grid below 1360px */
+div[data-testid="stHorizontalBlock"]:has(.vl-ws-card) {
+  align-items: stretch !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.vl-ws-card) > div[data-testid="stColumn"] {
+  display: flex;
+  flex-direction: column;
+}
+div[data-testid="stHorizontalBlock"]:has(.vl-ws-card) div[data-testid="stVerticalBlockBorderWrapper"] {
+  height: 100% !important;
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 1359px) {
+  div[data-testid="stHorizontalBlock"]:has(.vl-ws-card) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.9rem !important;
+  }
+  div[data-testid="stHorizontalBlock"]:has(.vl-ws-card) > div[data-testid="stColumn"] {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: none !important;
+  }
 }
 
 /* Page link styling inside Home workspace cards */
@@ -718,6 +773,13 @@ div[data-testid="stPageLink-NavLink"] a {
   color: #7DD3FC !important;
   font-weight: 600;
   font-size: 0.82rem;
+}
+div[data-testid="stPageLink-NavLink"] a,
+div[data-testid="stPageLink-NavLink"] a p,
+div[data-testid="stPageLink-NavLink"] a span {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
 }
 div[data-testid="stPageLink-NavLink"] a:hover {
   color: #FFFFFF !important;

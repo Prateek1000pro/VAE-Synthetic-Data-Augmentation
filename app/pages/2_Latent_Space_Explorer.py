@@ -136,7 +136,7 @@ if not np.any(mask):
 collapsed = kl_diag.get("collapsed_dims", [])
 
 render_kpi_row([
-    {"label": "Visible Samples", "value": f"{int(mask.sum()):,}", "delta": f"{len(selected_digits)} / 10 classes · {split_note}"},
+    {"label": "Visible Samples", "value": f"{int(mask.sum()):,}", "delta": f"{len(selected_digits)} / 10 classes", "sub": split_note},
     {"label": "Active Latent Units", "value": f"{kl_diag.get('active_units', 0)} / {kl_diag.get('total_dims', latent_dim)}", "delta": "Healthy manifold" if not collapsed else f"{len(collapsed)} collapsed", "tone": "good" if not collapsed else "warn"},
     {"label": "Mean Total KL", "value": f"{kl_diag.get('kl_total_mean', 0.0):.2f} nats", "delta": f"{latent_dim}D representation"},
     {"label": "Silhouette Score", "value": f"{clust.get('silhouette_score', 0.0):.3f}", "delta": "Unsupervised overlap"},

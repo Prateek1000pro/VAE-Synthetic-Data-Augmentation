@@ -158,7 +158,9 @@ def make_training_curves_chart(histories: Dict[str, Dict[str, List[float]]], met
         yaxis_title=ylabel,
         hovermode="x unified",
     )
-    return apply_vaelab_theme(fig, height=420)
+    fig = apply_vaelab_theme(fig, height=420)
+    fig.update_xaxes(dtick=1, tickformat="d")
+    return fig
 
 
 def make_confusion_matrix_heatmap(cm: np.ndarray, title: str = "Confusion Matrix", normalize: bool = False) -> go.Figure:

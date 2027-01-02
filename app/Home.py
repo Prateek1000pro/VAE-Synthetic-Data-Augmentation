@@ -174,7 +174,7 @@ nav_rows = [
         ("VAE Studio", "Original vs. reconstruction, linear/SLERP interpolation, and latent traversals.", "pages/1_VAE_Studio.py"),
         ("Latent Space Explorer", "PCA, t-SNE, and cached UMAP embeddings with KL posterior-collapse diagnostics.", "pages/2_Latent_Space_Explorer.py"),
         ("Synthetic Generator", "Parameter-fingerprinted class-conditioned & prior sampling with PNG/NPZ export.", "pages/3_Synthetic_Generator.py"),
-        ("Quality & Filtering", "Live confidence threshold simulator, imbalance curves, FID & memorization metrics.", "pages/4_Quality_and_Filtering.py"),
+        ("Quality & Filtering", "Threshold simulator, imbalance curves, FID & memorization.", "pages/4_Quality_and_Filtering.py"),
     ],
     [
         ("Class-Wise Analysis", "Vectorized pre-filter confusion matrix, per-class F1, and worst-digit diagnostics.", "pages/5_Class_Wise_Analysis.py"),
@@ -188,6 +188,7 @@ for row in nav_rows:
     for col, (label, desc, path) in zip(cols, row):
         with col:
             with st.container(border=True):
+                st.markdown('<span class="vl-ws-card" style="display:none;"></span>', unsafe_allow_html=True)
                 st.markdown(f"**{label}**")
                 st.caption(desc)
                 st.page_link(path, label=f"Open {label} →")

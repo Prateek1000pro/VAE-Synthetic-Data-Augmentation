@@ -164,7 +164,7 @@ with st.container(border=True):
 
         st.markdown("---")
         confirm = st.checkbox(
-            "I confirm this run writes only to a new `runs/` directory and leaves `outputs/` untouched.",
+            "I confirm this run writes only to a new runs/ directory and leaves outputs/ untouched.",
             disabled=not training_enabled,
         )
         submitted = st.form_submit_button(

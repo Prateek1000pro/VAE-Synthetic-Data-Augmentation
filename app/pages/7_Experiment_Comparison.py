@@ -32,6 +32,23 @@ def _style_multiseed_df(df: pd.DataFrame):
     return df.style.format(active_fmt, na_rep="—") if active_fmt else df
 
 
+def _style_mcnemar_df(df: pd.DataFrame):
+    """Display-only formatting for McNemar/Holm statistics table (raw values preserved)."""
+    fmt_map = {
+        "Accuracy Delta (pp)": "{:+.2f}",
+        "Macro F1 Delta (pp)": "{:+.2f}",
+        "McNemar Statistic": "{:.1f}",
+        "Raw p-value": "{:.5f}",
+        "Holm Adjusted p-value": "{:.5f}",
+    }
+    active_fmt = {
+        col: spec
+        for col, spec in fmt_map.items()
+        if col in df.columns and pd.api.types.is_numeric_dtype(df[col])
+    }
+    return df.style.format(active_fmt, na_rep="—") if active_fmt else df
+
+
 init_page("Experiment Comparison", page_icon="📈")
 
 run = render_run_selector(
@@ -109,7 +126,7 @@ if run.get("summary_rows"):
             {"label": "Baseline Reference", "value": f"{base_val:.2f}%", "delta": base_lbl},
             {"label": "Top Variant", "value": f"{best_val:.2f}%", "delta": best_lbl, "tone": "good"},
             {"label": delta_label, "value": f"{delta:+.2f} pp", "delta": delta_pill, "tone": delta_tone},
-            {"label": "Compared Models", "value": str(len(df_sum)), "delta": run.get("split", "MNIST 10k test")},
+            {"label": "Compared Models", "value": str(len(df_sum)), "delta": "MNIST 10k test", "sub": run.get("split", "")},
         ])
 
     render_section_header(
@@ -259,7 +276,7 @@ if active_mcnemar:
         "Statistical Significance (McNemar Exact + Holm-Bonferroni)",
         f"Family-wise error rate control across paired comparisons at α = {alpha_label} (raw & adjusted p-values shown)",
     )
-    st.dataframe(pd.DataFrame(active_mcnemar), width="stretch", hide_index=True)
+    st.dataframe(_style_mcnemar_df(pd.DataFrame(active_mcnemar)), width="stretch", hide_index=True)
 elif run.get("detailed_metrics", {}).get("mcnemar_result"):
     render_section_header("Statistical Significance (McNemar Exact Test)", "Two-sided exact paired test on identical 10,000 MNIST test images")
     m = run["detailed_metrics"]["mcnemar_result"]

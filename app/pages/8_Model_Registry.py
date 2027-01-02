@@ -8,14 +8,15 @@ import streamlit as st
 
 from components.shared import REPO_ROOT, get_registry, init_page, render_badge
 from components.theme import render_callout, render_kpi_row, render_page_header, render_section_header
-from vae_aug.config import is_training_enabled
+from vae_aug.config import load_runtime_env_config
 from vae_aug.health import build_health_report
 from vae_aug.registry.manager import verify_baseline_manifest, write_registry_index
 
 
-@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
-def _get_lightweight_health(repo_root_str: str) -> dict:
-    """Cached lightweight deployment health report (never runs SHA-256 hashing)."""
+@st.cache_data(ttl=60, max_entries=4, show_spinner=False)
+def _get_lightweight_health(repo_root_str: str, environment: str, training_enabled: bool) -> dict:
+    """Cached lightweight deployment health report keyed by runtime mode (never runs SHA-256)."""
+    _ = (environment, training_enabled)
     return build_health_report(repo_root=Path(repo_root_str), verify_hashes=False)
 
 
@@ -38,7 +39,8 @@ render_kpi_row([
     {"label": "Index Schema", "value": f"v{registry.get('schema_version', '1.0')}", "delta": "registry/index.json"},
 ])
 
-training_enabled = is_training_enabled()
+runtime_env = load_runtime_env_config()
+training_enabled = runtime_env.enable_training
 c_top1, c_top2 = st.columns(2)
 if c_top1.button("Refresh Registry Index", type="primary", disabled=not training_enabled):
     try:
@@ -97,12 +99,12 @@ if diagnostics:
         st.dataframe(pd.DataFrame(diagnostics), width="stretch", hide_index=True)
 
 with st.expander("Deployment Health & Artifact Readiness (Lightweight, No TF Load)", expanded=False):
-    health = _get_lightweight_health(str(REPO_ROOT))
+    health = _get_lightweight_health(str(REPO_ROOT), runtime_env.environment, runtime_env.enable_training)
     st.caption("Cached Lightweight Status (no SHA-256) · TTL 60s")
     hc1, hc2, hc3, hc4 = st.columns(4)
     hc1.metric("App Status", health["app_status"].upper())
     hc2.metric("Artifact Status", health["artifact_status"].upper())
-    hc3.metric("Training Enabled", "Yes" if health["training_enabled"] else "No (Read-Only)")
+    hc3.metric("Mode", "Training" if health["training_enabled"] else "Read-Only")
     mnist_status = str((health.get("mnist_cache") or {}).get("status", "unknown")).upper()
     hc4.metric("MNIST Cache", mnist_status)
     if health["missing_models"] or health["missing_data"] or health["hash_mismatches"]:
@@ -136,7 +138,16 @@ with st.expander("Deployment Health & Artifact Readiness (Lightweight, No TF Loa
         {"Feature": k, "Available": "Yes" if v["available"] else "No", "Reason": v["reason"] or "Ready"}
         for k, v in health["feature_availability"].items()
     ]
-    st.dataframe(pd.DataFrame(feat_rows), width="stretch", hide_index=True)
+    st.dataframe(
+        pd.DataFrame(feat_rows),
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "Feature": st.column_config.TextColumn("Feature", width="medium"),
+            "Available": st.column_config.TextColumn("Available", width="small"),
+            "Reason": st.column_config.TextColumn("Reason", width="large"),
+        },
+    )
 
 render_section_header("Registered Experiment Versions", "Expand any run to inspect model weights, sizes, hashes, and configs")
 for r in runs:

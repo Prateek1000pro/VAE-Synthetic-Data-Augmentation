@@ -15,6 +15,9 @@ from vae_aug.visualization.plotly_charts import PALETTE, apply_vaelab_theme, mak
 def _style_worst_class_df(df: pd.DataFrame):
     """Display-only formatting for per-class retention summary (source values unchanged)."""
     fmt: dict[str, str] = {}
+    for int_col in ("digit", "candidates", "accepted", "rejected"):
+        if int_col in df.columns and pd.api.types.is_numeric_dtype(df[int_col]):
+            fmt[int_col] = "{:.0f}"
     if "retention_rate_pct" in df.columns and pd.api.types.is_numeric_dtype(df["retention_rate_pct"]):
         fmt["retention_rate_pct"] = "{:.1f}"
     if "mean_assigned_confidence" in df.columns and pd.api.types.is_numeric_dtype(df["mean_assigned_confidence"]):
@@ -134,7 +137,7 @@ with tab3:
             {"label": "Imbalance Gap", "value": f"{best['retention_rate_pct'] - worst['retention_rate_pct']:.1f} pp", "delta": "Best − Worst retention", "tone": "warn"},
         ])
         render_callout(
-            f"Hardest digit for VAE generation: Digit {int(worst['digit'])} ({worst['retention_rate_pct']:.1f}% retained, mean conf {worst['mean_assigned_confidence']:.3f}).",
+            f"Hardest digit for VAE generation: Digit {int(worst['digit'])} ({worst['retention_rate_pct']:.1f}% retained, mean conf {worst['mean_assigned_confidence']:.4f}).",
             tone="warning",
             title="Class Retention Warning",
         )
