@@ -59,6 +59,16 @@ def format_health_summary(report: dict) -> str:
     ]
     if missing_models or missing_data:
         lines.append(f"Missing: {missing_models} models, {missing_data} data files")
+    if report.get("hashes_verified"):
+        d_ver = int(report.get("data_hashes_verified_count", 0))
+        d_unt = int(report.get("data_hashes_untracked_count", 0))
+        if d_unt:
+            lines.append(f"Data hashes: {d_ver} verified, {d_unt} untracked")
+        else:
+            lines.append(f"Data hashes: {d_ver} verified")
+    mnist_cache = report.get("mnist_cache")
+    if isinstance(mnist_cache, dict) and mnist_cache.get("status"):
+        lines.append(f"MNIST cache: {str(mnist_cache['status']).upper()}")
     lines.append(f"Training: {training}")
     return "\n".join(lines)
 
@@ -67,7 +77,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="VAE Synthetic Data Augmentation Platform CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("index", help="Build read-only registry/index.json from existing outputs/ and runs/")
+    index_p = sub.add_parser("index", help="Build registry/index.json from existing outputs/ and runs/")
+    index_p.add_argument(
+        "--allow-write",
+        action="store_true",
+        help="Explicitly allow rewriting registry/index.json in read-only/production mode",
+    )
 
     sub.add_parser("list", help="List archived and dynamically discovered completed runs")
 
@@ -105,6 +120,15 @@ def main(
     args = parser.parse_args(argv)
 
     if args.command == "index":
+        if not args.allow_write:
+            try:
+                assert_training_enabled()
+            except TrainingDisabledError as exc:
+                print(
+                    f"Error: {exc} Pass --allow-write to explicitly refresh registry/index.json in read-only mode.",
+                    file=sys.stderr,
+                )
+                return 3
         dest = write_registry_index(repo_root=repo_root)
         print(f"Indexed artifacts to {dest}")
         return 0
@@ -197,7 +221,14 @@ def main(
             return 3
         print(res["summary_df"].to_string(index=False))
         print(f"\nSaved isolated run under: {res['run_dir']}")
-        write_registry_index(repo_root=repo_root)
+        try:
+            write_registry_index(repo_root=repo_root)
+        except (LockAcquisitionError, OSError, ValueError, RuntimeError) as idx_exc:
+            print(
+                f"Warning: Experiment completed successfully and was saved under {res['run_dir']}, "
+                f"but post-run registry indexing failed ({type(idx_exc).__name__}: {idx_exc}).",
+                file=sys.stderr,
+            )
         return 0
     return 1
 

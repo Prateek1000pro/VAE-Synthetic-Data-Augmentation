@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import platform
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-from vae_aug.config import REPO_ROOT, load_runtime_env_config
+from vae_aug.config import REPO_ROOT, load_runtime_env_config, resolve_safe_keras_home
 from vae_aug.registry.manager import (
     find_run_candidate_paths,
     find_run_vae_paths,
@@ -16,6 +17,44 @@ from vae_aug.registry.manager import (
     resolve_safe_repo_path,
     sha256_file,
 )
+
+
+def _load_baseline_hash_map(manifest_path: Path) -> Dict[str, str]:
+    """Loads expected SHA-256 digests from ``baseline_manifest.json`` without mutating schema."""
+    if not manifest_path.is_file():
+        return {}
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+    files_map = data.get("files") if isinstance(data, dict) else None
+    if not isinstance(files_map, dict):
+        return {}
+    out: Dict[str, str] = {}
+    for rel, meta in files_map.items():
+        if not isinstance(rel, str) or not rel.strip():
+            continue
+        expected = meta.get("sha256") if isinstance(meta, dict) else meta
+        if isinstance(expected, str) and expected.strip():
+            out[rel.replace("\\", "/")] = expected.strip().lower()
+    return out
+
+
+def _check_mnist_cache() -> Dict[str, Any]:
+    """Checks offline Keras MNIST cache availability without downloading or reading the full file."""
+    cache_path = resolve_safe_keras_home() / "datasets" / "mnist.npz"
+    path_str = str(cache_path)
+    try:
+        if not cache_path.exists():
+            return {"status": "missing", "path": path_str, "size_bytes": None}
+        if not cache_path.is_file():
+            return {"status": "inaccessible", "path": path_str, "size_bytes": None}
+        size_bytes = int(cache_path.stat().st_size)
+        with open(cache_path, "rb") as fh:
+            fh.read(1)
+        return {"status": "cached", "path": path_str, "size_bytes": size_bytes}
+    except OSError:
+        return {"status": "inaccessible", "path": path_str, "size_bytes": None}
 
 
 def build_health_report(
@@ -46,6 +85,8 @@ def build_health_report(
     has_baseline_manifest = manifest_path.is_file()
     has_gen_report = gen_report_path.is_file()
     has_latent_cache = latent_cache_path.is_file()
+    baseline_hashes = _load_baseline_hash_map(manifest_path) if (verify_hashes and has_baseline_manifest) else {}
+    mnist_cache = _check_mnist_cache()
 
     if has_index:
         try:
@@ -57,6 +98,8 @@ def build_health_report(
 
     total_models = 0
     total_data = 0
+    data_hashes_verified_count = 0
+    data_hashes_untracked_count = 0
     any_vae_ready = False
     any_candidates_ready = False
     any_summary_ready = False
@@ -86,19 +129,42 @@ def build_health_report(
             if verify_hashes:
                 expected = (m.get("sha256") or m.get("sha256_prefix") or "").strip().lower()
                 if expected:
-                    actual = sha256_file(fp)
-                    if not actual.startswith(expected):
-                        hash_mismatches.append({"path": rel, "expected": expected[:12], "actual": actual[:12]})
+                    try:
+                        actual = sha256_file(fp)
+                    except OSError as exc:
+                        hash_mismatches.append({"path": rel, "error": f"{type(exc).__name__}: {exc}"})
+                    else:
+                        if not actual.startswith(expected):
+                            hash_mismatches.append({"path": rel, "expected": expected[:12], "actual": actual[:12]})
 
         for _k, rel in (r.get("data_files") or {}).items():
             total_data += 1
+            rel_str = str(rel)
             try:
-                fp = resolve_safe_repo_path(rel, repo_root=repo_root)
+                fp = resolve_safe_repo_path(rel_str, repo_root=repo_root)
             except ValueError as exc:
-                hash_mismatches.append({"path": str(rel), "error": str(exc)})
+                hash_mismatches.append({"path": rel_str, "error": str(exc)})
                 continue
             if not fp.is_file():
-                missing_data.append(str(rel))
+                missing_data.append(rel_str)
+                continue
+            if verify_hashes:
+                norm_rel = rel_str.replace("\\", "/")
+                expected_data = baseline_hashes.get(norm_rel)
+                if expected_data:
+                    try:
+                        actual_data = sha256_file(fp)
+                    except OSError as exc:
+                        hash_mismatches.append({"path": rel_str, "error": f"{type(exc).__name__}: {exc}"})
+                    else:
+                        if actual_data.startswith(expected_data):
+                            data_hashes_verified_count += 1
+                        else:
+                            hash_mismatches.append(
+                                {"path": rel_str, "expected": expected_data[:12], "actual": actual_data[:12]}
+                            )
+                else:
+                    data_hashes_untracked_count += 1
 
     if not runs:
         artifact_status = "missing"
@@ -169,6 +235,9 @@ def build_health_report(
         "missing_data": sorted(set(missing_data)),
         "hash_mismatches": hash_mismatches,
         "hashes_verified": bool(verify_hashes),
+        "data_hashes_verified_count": data_hashes_verified_count,
+        "data_hashes_untracked_count": data_hashes_untracked_count,
+        "mnist_cache": mnist_cache,
         "discovery_diagnostics": diagnostics,
         "feature_availability": features,
     }

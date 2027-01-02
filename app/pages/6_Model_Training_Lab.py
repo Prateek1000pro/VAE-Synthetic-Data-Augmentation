@@ -13,12 +13,21 @@ from vae_aug.registry.manager import LockAcquisitionError, validate_run_prefix, 
 
 
 def parse_and_validate_seeds(seeds_str: str) -> List[int]:
-    """Parses comma-separated integer seeds and rejects empty, invalid, or duplicate values."""
+    """Parses comma-separated integer seeds and rejects empty, malformed, invalid, or duplicate values."""
     if not isinstance(seeds_str, str) or not seeds_str.strip():
         raise ValueError("Please provide at least one integer random seed (e.g. 42, 123, 2024).")
-    tokens = [tok.strip() for tok in seeds_str.split(",") if tok.strip()]
-    if not tokens:
+    raw_tokens = seeds_str.split(",")
+    if not any(raw.strip() for raw in raw_tokens):
         raise ValueError("Please provide at least one integer random seed (e.g. 42, 123, 2024).")
+    tokens: List[str] = []
+    for raw in raw_tokens:
+        tok = raw.strip()
+        if not tok:
+            raise ValueError(
+                f"Malformed seeds list {seeds_str!r}: empty token around comma. "
+                "Use comma-separated integers such as '42' or '42, 123'."
+            )
+        tokens.append(tok)
     parsed: List[int] = []
     for tok in tokens:
         try:
@@ -28,6 +37,17 @@ def parse_and_validate_seeds(seeds_str: str) -> List[int]:
     if len(set(parsed)) != len(parsed):
         raise ValueError(f"Duplicate seeds are not allowed: {parsed}.")
     return parsed
+
+
+def infer_mode_label(smoke_test: bool, seeds_str: str) -> str:
+    """Derives run mode label from validated seed count instead of raw comma presence."""
+    if smoke_test:
+        return "Smoke Test"
+    try:
+        parsed = parse_and_validate_seeds(seeds_str)
+    except ValueError:
+        return "Invalid Seeds"
+    return "Multi-Seed" if len(parsed) > 1 else "Single-Seed"
 
 
 def execute_training_request(
@@ -136,7 +156,7 @@ with st.container(border=True):
         full_pool = o3.checkbox("Full Real Pool (>500/class)", value=bool(cfg.sampling.use_full_pool))
         balance_filter = o4.checkbox("Balance Filtered Classes", value=bool(cfg.filtering.balance_per_class))
 
-        mode_label = "Smoke Test" if smoke_test else ("Multi-Seed" if "," in seeds_str else "Single-Seed")
+        mode_label = infer_mode_label(smoke_test, seeds_str)
         st.caption(
             f"Configured defaults from YAML — VAE: `{cfg.vae.latent_dim}D`, `β={cfg.vae.beta:g}`, `epochs={cfg.vae.epochs}` · "
             f"CNN: `epochs={cfg.cnn.epochs}`, `batch={cfg.cnn.batch_size}` · Filter: `τ={cfg.filtering.confidence_threshold:.2f}` · Mode: **{mode_label}**"

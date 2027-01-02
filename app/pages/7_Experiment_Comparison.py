@@ -14,6 +14,24 @@ from vae_aug.visualization.plotly_charts import (
     make_training_curves_chart,
 )
 
+def _style_multiseed_df(df: pd.DataFrame):
+    """Display-only formatting for multi-seed paired test table (raw values preserved)."""
+    fmt_map = {
+        "mean_delta": "{:+.4f}",
+        "std_delta": "{:.4f}",
+        "raw_p_value": "{:.5f}",
+        "adjusted_p_value": "{:.5f}",
+        "first_holm_threshold": "{:.5f}",
+        "min_achievable_pvalue": "{:.5f}",
+    }
+    active_fmt = {
+        col: spec
+        for col, spec in fmt_map.items()
+        if col in df.columns and pd.api.types.is_numeric_dtype(df[col])
+    }
+    return df.style.format(active_fmt, na_rep="—") if active_fmt else df
+
+
 init_page("Experiment Comparison", page_icon="📈")
 
 run = render_run_selector(
@@ -187,7 +205,7 @@ if run.get("multiseed_paired_tests"):
         ]
         if c in ms_df.columns
     ]
-    st.dataframe(ms_df[display_cols] if display_cols else ms_df, width="stretch", hide_index=True)
+    st.dataframe(_style_multiseed_df(ms_df[display_cols] if display_cols else ms_df), width="stretch", hide_index=True)
 
     if "can_pass_first_holm_threshold" in ms_df.columns and (~ms_df["can_pass_first_holm_threshold"].astype(bool)).any():
         req_vals = [int(v) for v in ms_df.get("min_nonzero_seeds_for_first_holm", []).tolist() if pd.notna(v)]

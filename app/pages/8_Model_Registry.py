@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import pandas as pd
 import streamlit as st
 
@@ -10,6 +11,13 @@ from components.theme import render_callout, render_kpi_row, render_page_header,
 from vae_aug.config import is_training_enabled
 from vae_aug.health import build_health_report
 from vae_aug.registry.manager import verify_baseline_manifest, write_registry_index
+
+
+@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
+def _get_lightweight_health(repo_root_str: str) -> dict:
+    """Cached lightweight deployment health report (never runs SHA-256 hashing)."""
+    return build_health_report(repo_root=Path(repo_root_str), verify_hashes=False)
+
 
 init_page("Model Registry", page_icon="🗂️")
 
@@ -36,6 +44,8 @@ if c_top1.button("Refresh Registry Index", type="primary", disabled=not training
     try:
         write_registry_index(repo_root=REPO_ROOT)
         get_registry.clear()
+        _get_lightweight_health.clear()
+        st.session_state.pop("page8_verified_health", None)
     except (OSError, ValueError, RuntimeError) as exc:
         render_callout(f"Failed to refresh `registry/index.json`: {exc}", tone="danger", title="Registry Refresh Failed")
     else:
@@ -87,18 +97,41 @@ if diagnostics:
         st.dataframe(pd.DataFrame(diagnostics), width="stretch", hide_index=True)
 
 with st.expander("Deployment Health & Artifact Readiness (Lightweight, No TF Load)", expanded=False):
-    verify_h = st.checkbox("Verify checkpoint SHA-256 hashes", value=False, key="health_verify_hashes")
-    health = build_health_report(repo_root=REPO_ROOT, verify_hashes=verify_h)
-    hc1, hc2, hc3 = st.columns(3)
+    health = _get_lightweight_health(str(REPO_ROOT))
+    st.caption("Cached Lightweight Status (no SHA-256) · TTL 60s")
+    hc1, hc2, hc3, hc4 = st.columns(4)
     hc1.metric("App Status", health["app_status"].upper())
     hc2.metric("Artifact Status", health["artifact_status"].upper())
     hc3.metric("Training Enabled", "Yes" if health["training_enabled"] else "No (Read-Only)")
+    mnist_status = str((health.get("mnist_cache") or {}).get("status", "unknown")).upper()
+    hc4.metric("MNIST Cache", mnist_status)
     if health["missing_models"] or health["missing_data"] or health["hash_mismatches"]:
         st.warning(
             f"Missing models: {len(health['missing_models'])} | "
             f"Missing data: {len(health['missing_data'])} | "
             f"Hash mismatches: {len(health['hash_mismatches'])}"
         )
+
+    if st.button("Run Health Check with SHA-256", key="health_run_sha256_btn"):
+        st.session_state["page8_verified_health"] = build_health_report(
+            repo_root=REPO_ROOT, verify_hashes=True
+        )
+
+    verified_health = st.session_state.get("page8_verified_health")
+    if isinstance(verified_health, dict):
+        v_mismatches = len(verified_health.get("hash_mismatches") or [])
+        v_data_ok = int(verified_health.get("data_hashes_verified_count", 0))
+        v_data_untracked = int(verified_health.get("data_hashes_untracked_count", 0))
+        v_tone = "success" if v_mismatches == 0 and verified_health.get("artifact_status") == "ready" else "danger"
+        render_callout(
+            f"Latest explicit SHA-256 check ({verified_health.get('checked_at_utc', 'unknown')}): "
+            f"status={str(verified_health.get('artifact_status', 'unknown')).upper()}, "
+            f"mismatches={v_mismatches}, "
+            f"data hashes verified={v_data_ok}, untracked={v_data_untracked}.",
+            tone=v_tone,
+            title="Latest Explicit SHA-256 Verification",
+        )
+
     feat_rows = [
         {"Feature": k, "Available": "Yes" if v["available"] else "No", "Reason": v["reason"] or "Ready"}
         for k, v in health["feature_availability"].items()

@@ -61,8 +61,6 @@ TONE_COLORS: dict[str, tuple[str, str, str]] = {
 
 _GLOBAL_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
 :root {
   --vl-bg: #0C071A;
   --vl-sidebar: #150B2E;
@@ -77,7 +75,7 @@ _GLOBAL_CSS = """
 }
 
 html, body, [class*="css"] {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 
 .stApp {
@@ -191,7 +189,7 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
 
 /* Sidebar context divider + footer card */
 .vl-sb-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.65rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -268,7 +266,7 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   background: linear-gradient(90deg, #EC4899 0%, #8B5CF6 48%, #38BDF8 100%);
 }
 .vl-eyebrow {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.68rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -453,7 +451,7 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   overflow-wrap: break-word;
 }
 .vl-kpi-delta {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.65rem;
   font-weight: 600;
   padding: 0.16rem 0.52rem;
@@ -532,7 +530,7 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   gap: 0.35rem;
   padding: 0.24rem 0.68rem;
   border-radius: 999px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -540,7 +538,7 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
 }
 .vl-mono-pill {
   display: inline-block;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.72rem;
   padding: 0.18rem 0.56rem;
   border-radius: 999px;
@@ -561,7 +559,7 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   backdrop-filter: blur(6px);
 }
 .vl-inline-code {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.82em;
   padding: 0.10rem 0.34rem;
   border-radius: 5px;
@@ -583,7 +581,7 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   border: 1px solid rgba(167, 139, 250, 0.32);
   border-radius: 999px;
   padding: 0.42rem 0.86rem;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.72rem;
   color: #EDE9FE;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
@@ -620,7 +618,7 @@ section[data-testid="stSidebarNav"] a[aria-current="page"] span {
   opacity: 0.85;
 }
 .vl-orb-caption {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -989,7 +987,7 @@ def render_activity_feed(items: Iterable[Mapping[str, str]]) -> None:
             f'<div style="flex:1;min-width:0;">'
             f'<div style="display:flex;justify-content:space-between;gap:0.5rem;">'
             f'<span class="vl-feed-title">{title}</span>'
-            f'<span style="font-family:JetBrains Mono,monospace;font-size:0.66rem;color:#8B7EB0;">{tag}</span>'
+            f'<span style="font-family:Cascadia Mono,Consolas,Courier New,monospace;font-size:0.66rem;color:#8B7EB0;">{tag}</span>'
             f'</div>'
             f'<div class="vl-feed-sub">{sub}</div>'
             f'</div></div>'

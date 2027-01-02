@@ -12,6 +12,16 @@ from components.theme import render_callout, render_kpi_row, render_page_header,
 from vae_aug.evaluation.classification import top_confusion_pairs
 from vae_aug.visualization.plotly_charts import PALETTE, apply_vaelab_theme, make_confusion_matrix_heatmap
 
+def _style_worst_class_df(df: pd.DataFrame):
+    """Display-only formatting for per-class retention summary (source values unchanged)."""
+    fmt: dict[str, str] = {}
+    if "retention_rate_pct" in df.columns and pd.api.types.is_numeric_dtype(df["retention_rate_pct"]):
+        fmt["retention_rate_pct"] = "{:.1f}"
+    if "mean_assigned_confidence" in df.columns and pd.api.types.is_numeric_dtype(df["mean_assigned_confidence"]):
+        fmt["mean_assigned_confidence"] = "{:.4f}"
+    return df.style.format(fmt) if fmt else df
+
+
 init_page("Class-Wise Analysis", page_icon="📊")
 
 selected_run = render_run_selector(
@@ -128,6 +138,6 @@ with tab3:
             tone="warning",
             title="Class Retention Warning",
         )
-        st.dataframe(pc, width="stretch", hide_index=True)
+        st.dataframe(_style_worst_class_df(pc), width="stretch", hide_index=True)
     else:
         render_callout("No per-class filtering summary available for this run.", tone="info")
